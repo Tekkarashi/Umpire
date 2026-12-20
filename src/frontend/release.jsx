@@ -4,14 +4,16 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Box, DynamicTable, EmptyState, Heading, Inline, Link, Lozenge, SectionMessage,
-  Select, Spinner, Stack, Text, xcss,
+  Select, Spinner, Stack, Strong, Text, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
-const tile = xcss({
+const tileStyle = {
   borderColor: 'color.border', borderStyle: 'solid', borderWidth: 'border.width',
-  borderRadius: 'border.radius', padding: 'space.200', minWidth: '160px',
-});
+  borderRadius: 'border.radius', padding: 'space.200',
+};
+const tile = xcss({ ...tileStyle, minWidth: '160px' });
+const formBox = xcss({ ...tileStyle, flexGrow: 1, minWidth: '300px', maxWidth: '560px' });
 
 const RESULT = {
   'at-risk': { appearance: 'moved', label: 'Review risk' },
@@ -27,6 +29,52 @@ function Tile({ value, label, appearance }) {
         {appearance ? <Lozenge appearance={appearance}>{label}</Lozenge> : <Text>{label}</Text>}
       </Stack>
     </Box>
+  );
+}
+
+// Privacy declarations this release may change. Filled in by privacyChanges() in
+// src/rules/privacy.js: { apple: [{ dataType, because: [], note, url? }], google: [...] }.
+// The section only shows once the resolver returns report.privacy.
+const PRIVACY_FORMS = [
+  { key: 'apple', title: 'App Store privacy label', url: 'https://developer.apple.com/app-store/app-privacy-details/' },
+  { key: 'google', title: 'Google Play Data safety form', url: 'https://support.google.com/googleplay/android-developer/answer/10787469' },
+];
+
+function PrivacyForm({ title, url, entries }) {
+  return (
+    <Box xcss={formBox}>
+      <Stack space="space.150">
+        <Inline space="space.100" alignBlock="center" spread="space-between">
+          <Heading size="small">{title}</Heading>
+          <Lozenge appearance={entries.length ? 'moved' : 'success'}>
+            {entries.length ? `${entries.length} to check` : 'No changes'}
+          </Lozenge>
+        </Inline>
+        {entries.length ? entries.map((e) => (
+          <Stack key={e.dataType} space="space.025">
+            <Text><Strong>{e.dataType}</Strong></Text>
+            {e.because?.length ? <Text>Because of {e.because.join(' · ')}</Text> : null}
+            {e.note ? <Text>{e.note}</Text> : null}
+          </Stack>
+        )) : <Text>Nothing in this release adds data this form asks about.</Text>}
+        <Link href={url} openNewTab>Read the official guidance</Link>
+      </Stack>
+    </Box>
+  );
+}
+
+function PrivacySection({ privacy }) {
+  if (!privacy) return null;
+  return (
+    <Stack space="space.150">
+      <Heading size="medium">Privacy declarations to update</Heading>
+      <Text>Features in this release that collect or share data the stores ask you to declare. Update these before you submit.</Text>
+      <Inline space="space.200" shouldWrap>
+        {PRIVACY_FORMS.map((f) => (
+          <PrivacyForm key={f.key} title={f.title} url={f.url} entries={privacy[f.key] || []} />
+        ))}
+      </Inline>
+    </Stack>
   );
 }
 
@@ -114,6 +162,7 @@ const App = () => {
             </SectionMessage>
           )}
           <DynamicTable head={head} rows={rows} emptyView="No work items in this release yet." />
+          <PrivacySection privacy={report.privacy} />
           <Text>Rules are our own summaries. The store's wording on the linked page is what counts.</Text>
         </Stack>
       )}
