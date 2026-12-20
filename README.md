@@ -1,39 +1,28 @@
-# Forge Hello World
+# Review Ready
 
-This project contains a Forge app written in Javascript that displays `Hello World!` in a Jira issue panel. 
+A Forge app for Jira that checks work items against App Store and Google Play review rules while the work is still being planned, not after the build is rejected.
 
-See [developer.atlassian.com/platform/forge/](https://developer.atlassian.com/platform/forge) for documentation and tutorials explaining Forge.
+Built for Codegeist 2026.
 
-## Requirements
+## What it does
 
-See [Set up Forge](https://developer.atlassian.com/platform/forge/set-up-forge/) for instructions to get set up.
+- **Issue panel.** Spots features that trigger store rules (social login, user accounts, AI, purchases, user content, location, tracking) and shows what the item has not planned for yet, with a link to the official rule.
+- **Add sub-tasks.** One click adds a sub-task for every gap, labelled `review-ready`.
 
-## Quick start
+## How it works
 
-- Modify your app frontend by editing the `src/frontend/index.jsx` file.
+- `src/rules/rulebook.js`: the rules, written in our own words and linked to the official pages. `verified: true` means the wording and link were checked on the live page on the date in `checked`.
+- `src/rules/matcher.js`: pure functions that read a work item (summary, description, labels, sub-tasks, comments) and return findings. No paid AI calls.
+- `src/resolvers/index.js`: reads the work item and creates sub-tasks, always as the signed-in user.
+- `src/frontend/index.jsx`: the UI Kit panel.
 
-- Modify your app backend by editing the `src/resolvers/index.js` file to define resolver functions. See [Forge resolvers](https://developer.atlassian.com/platform/forge/runtime-reference/custom-ui-resolver/) for documentation on resolver functions.
+## Develop
 
-- Build and deploy your app by running:
 ```
-forge deploy
-```
-
-- Install your app in an Atlassian site by running:
-```
-forge install
-```
-
-- Develop your app by running `forge tunnel` to proxy invocations locally:
-```
-forge tunnel
+npm install
+npm test
+forge deploy -e development
+forge install --site <your-site>.atlassian.net --product jira
 ```
 
-### Notes
-- Use the `forge deploy` command when you want to persist code changes.
-- Use the `forge install` command when you want to install the app on a new site.
-- Once the app is installed on a site, the site picks up the new app changes you deploy without needing to rerun the install command.
-
-## Support
-
-See [Get help](https://developer.atlassian.com/platform/forge/get-help/) for how to get help and provide feedback.
+Rule summaries are ours. The store's own wording on the linked page is what counts.
