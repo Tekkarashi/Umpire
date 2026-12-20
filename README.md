@@ -8,6 +8,9 @@ Built for Codegeist 2026.
 
 - **Issue panel.** Spots features that trigger store rules (social login, user accounts, AI, purchases, user content, location, tracking) and shows what the item has not planned for yet, with a link to the official rule.
 - **Add sub-tasks.** One click adds a sub-task for every gap, labelled `review-ready`.
+- **Release page.** A Review Ready tab on the project lists every work item in a release with its store risk.
+- **Store gate.** A workflow validator blocks "Ready for store" while gaps are unplanned or store sub-tasks are open.
+- **AI tools (MCP) and a Rovo agent.** Four tools: Get store requirements, Check work item, Check release, Explain rejection. Rovo uses them in Jira chat; Claude, ChatGPT or Cursor can use them through the Atlassian MCP server at `https://mcp.atlassian.com/forge/f2d2de10-1d03-441f-b5ce-0e4235ccd0dd` once a site admin turns the app's tools on.
 
 ## How it works
 

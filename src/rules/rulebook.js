@@ -2,7 +2,7 @@
 // Each rule is triggered by a capability found in a Jira work item, then lists what the
 // work item must also plan for. Wording is our own paraphrase. Always link to the source.
 // `verified` = wording and link checked against the live official page (date in `checked`).
-// Rules with verified:false must be checked before the demo.
+// All rules were re-checked against the live official pages on 2026-12-20.
 
 const APPLE = 'https://developer.apple.com/app-store/review/guidelines/';
 
@@ -75,7 +75,7 @@ export const CAPABILITIES = {
 // acceptance criteria, sub-tasks), show the requirement is already planned.
 export const RULES = [
   {
-    id: 'apple-4.8', store: 'apple', section: '4.8 Login Services', url: APPLE,
+    id: 'apple-4.8', store: 'apple', section: '4.8 Login Services', url: APPLE + '#login-services',
     triggers: ['thirdPartyLogin'], verified: true, checked: '2026-12-20',
     summary: 'If the app offers a third-party or social login as the main way to sign in, it must also offer an equivalent login option that limits data collection to name and email, lets users keep their email private, and does not track them for ads without consent. Sign in with Apple meets this.',
     requirements: [
@@ -84,7 +84,7 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-5.1.1v', store: 'apple', section: '5.1.1(v) Account Sign-In', url: APPLE,
+    id: 'apple-5.1.1v', store: 'apple', section: '5.1.1(v) Account Sign-In', url: APPLE + '#data-collection-and-storage',
     triggers: ['accounts'], verified: true, checked: '2026-12-20',
     summary: 'Apps that let people create an account must also let them start deleting that account from inside the app.',
     requirements: [
@@ -93,7 +93,7 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-2.1-demo', store: 'apple', section: '2.1 App Completeness (demo account)', url: APPLE,
+    id: 'apple-2.1-demo', store: 'apple', section: '2.1 App Completeness (demo account)', url: APPLE + '#app-completeness',
     triggers: ['accounts'], verified: true, checked: '2026-12-20',
     summary: 'If features sit behind a login, reviewers need a working demo account (or a built-in demo mode) supplied in App Review notes.',
     requirements: [
@@ -102,7 +102,7 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-1.2', store: 'apple', section: '1.2 User-Generated Content', url: APPLE,
+    id: 'apple-1.2', store: 'apple', section: '1.2 User-Generated Content', url: APPLE + '#user-generated-content',
     triggers: ['ugc'], verified: true, checked: '2026-12-20',
     summary: 'Apps with user-generated content need a way to filter objectionable material, a way to report it with timely responses, a way to block abusive users, and published contact information. The guideline now names AI content creation apps too.',
     requirements: [
@@ -113,7 +113,7 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-1.2-ai', store: 'apple', section: '1.2 User-Generated Content (AI content creation)', url: APPLE,
+    id: 'apple-1.2-ai', store: 'apple', section: '1.2 User-Generated Content (AI content creation)', url: APPLE + '#user-generated-content',
     triggers: ['generativeAi'], verified: true, checked: '2026-12-20',
     summary: 'Apps that generate content with AI are named in the user-generated content guideline, so the same safeguards apply: filtering, reporting and contact information.',
     requirements: [
@@ -122,7 +122,7 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-5.1.2i-ai', store: 'apple', section: '5.1.2(i) Data Use and Sharing (third-party AI)', url: APPLE,
+    id: 'apple-5.1.2i-ai', store: 'apple', section: '5.1.2(i) Data Use and Sharing (third-party AI)', url: APPLE + '#data-use-and-sharing',
     triggers: ['thirdPartyAiData'], verified: true, checked: '2026-12-20',
     summary: 'Before sharing personal data with third parties, including third-party AI, the app must clearly disclose where the data goes and get explicit permission. Added to the guidelines in November 2025.',
     requirements: [
@@ -133,7 +133,7 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-3.1.1', store: 'apple', section: '3.1.1 In-App Purchase', url: APPLE,
+    id: 'apple-3.1.1', store: 'apple', section: '3.1.1 In-App Purchase', url: APPLE + '#in-app-purchase',
     triggers: ['digitalPurchase'], verified: true, checked: '2026-12-20',
     summary: 'Unlocking digital features or content must use In-App Purchase, and restorable purchases need a restore mechanism. US storefront has link-out exceptions, see 3.1.1(a).',
     requirements: [
@@ -144,8 +144,8 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-3.1.2', store: 'apple', section: '3.1.2 Subscriptions', url: APPLE,
-    triggers: ['subscription'], verified: false,
+    id: 'apple-3.1.2', store: 'apple', section: '3.1.2 Subscriptions', url: APPLE + '#subscriptions',
+    triggers: ['subscription'], verified: true, checked: '2026-12-20',
     summary: 'Auto-renewing subscriptions must give ongoing value and clearly explain what users get, the price and the renewal terms before they pay.',
     requirements: [
       { id: 'sub-terms', text: 'Show price, period and renewal terms on the paywall',
@@ -153,16 +153,16 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-3.1.1-loot', store: 'apple', section: '3.1.1 In-App Purchase (loot boxes)', url: APPLE,
-    triggers: ['lootBox'], verified: false,
+    id: 'apple-3.1.1-loot', store: 'apple', section: '3.1.1 In-App Purchase (loot boxes)', url: APPLE + '#in-app-purchase',
+    triggers: ['lootBox'], verified: true, checked: '2026-12-20',
     summary: 'Apps offering randomised paid items must disclose the odds of receiving each type of item before purchase.',
     requirements: [
       { id: 'odds', text: 'Show the odds for each item before purchase', cover: [/\bodds\b/i, /drop rates?/i, /probabilit/i] },
     ],
   },
   {
-    id: 'apple-5.1.1-purpose', store: 'apple', section: '5.1.1 Data Collection and Storage (permission requests)', url: APPLE,
-    triggers: ['location', 'camera'], verified: false,
+    id: 'apple-5.1.1-purpose', store: 'apple', section: '5.1.1 Data Collection and Storage (permission requests)', url: APPLE + '#data-collection-and-storage',
+    triggers: ['location', 'camera'], verified: true, checked: '2026-12-20',
     summary: 'Requests for access to sensitive data such as location or photos need a clear purpose string, and the app should keep working sensibly when the user says no.',
     requirements: [
       { id: 'purpose', text: 'Write a clear purpose string for the permission prompt',
@@ -172,8 +172,8 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-5.1.2-att', store: 'apple', section: '5.1.2 Data Use and Sharing (tracking)', url: APPLE,
-    triggers: ['tracking'], verified: false,
+    id: 'apple-5.1.2-att', store: 'apple', section: '5.1.2 Data Use and Sharing (tracking)', url: APPLE + '#data-use-and-sharing',
+    triggers: ['tracking'], verified: true, checked: '2026-12-20',
     summary: 'Tracking users across other companies\' apps and websites needs permission through the App Tracking Transparency prompt.',
     requirements: [
       { id: 'att', text: 'Request tracking permission with App Tracking Transparency',
@@ -181,8 +181,8 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-4.5.4', store: 'apple', section: '4.5.4 Push Notifications', url: APPLE,
-    triggers: ['pushMarketing'], verified: false,
+    id: 'apple-4.5.4', store: 'apple', section: '4.5.4 Push Notifications', url: APPLE + '#4.5.4',
+    triggers: ['pushMarketing'], verified: true, checked: '2026-12-20',
     summary: 'Push notifications must not be required to use the app, and promotional pushes need the user to opt in, with a way to opt out inside the app.',
     requirements: [
       { id: 'push-optin', text: 'Ask users to opt in to promotional notifications, with an in-app opt-out',
@@ -190,8 +190,8 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-1.4.1', store: 'apple', section: '1.4.1 Physical Harm (medical)', url: APPLE,
-    triggers: ['health'], verified: false,
+    id: 'apple-1.4.1', store: 'apple', section: '1.4.1 Physical Harm (medical)', url: APPLE + '#1.4.1',
+    triggers: ['health'], verified: true, checked: '2026-12-20',
     summary: 'Medical or health apps get extra scrutiny: data and methods behind measurements must be disclosed, and apps should remind users to check with a doctor.',
     requirements: [
       { id: 'med-disclaimer', text: 'Add a disclaimer and explain how figures are calculated',
@@ -199,8 +199,8 @@ export const RULES = [
     ],
   },
   {
-    id: 'apple-1.3-kids', store: 'apple', section: '1.3 Kids Category / 5.1.4 Kids', url: APPLE,
-    triggers: ['kids'], verified: false,
+    id: 'apple-1.3-kids', store: 'apple', section: '1.3 Kids Category / 5.1.4 Kids', url: APPLE + '#kids-category',
+    triggers: ['kids'], verified: true, checked: '2026-12-20',
     summary: 'Apps for children have strict limits on third-party analytics and advertising, and links or purchases must sit behind a parental gate.',
     requirements: [
       { id: 'parental-gate', text: 'Put links and purchases behind a parental gate', cover: [/parental gate/i, /parent(al)? (check|approval)/i] },
@@ -234,7 +234,7 @@ export const RULES = [
   {
     id: 'play-data-safety', store: 'google', section: 'Data safety section',
     url: 'https://support.google.com/googleplay/android-developer/answer/10787469',
-    triggers: ['accounts', 'location', 'camera', 'thirdPartyAiData', 'tracking'], verified: false,
+    triggers: ['accounts', 'location', 'camera', 'thirdPartyAiData', 'tracking'], verified: true, checked: '2026-12-20',
     summary: 'Every data type the app collects or shares must be declared accurately in the Data safety form. New collection means the form needs updating before release.',
     requirements: [
       { id: 'data-safety', text: 'Update the Data safety form for the new data collected',
@@ -244,7 +244,7 @@ export const RULES = [
   {
     id: 'play-billing', store: 'google', section: 'Payments policy (Google Play Billing)',
     url: 'https://support.google.com/googleplay/android-developer/answer/9858738',
-    triggers: ['digitalPurchase'], verified: false,
+    triggers: ['digitalPurchase'], verified: true, checked: '2026-12-20',
     summary: 'Digital goods and subscriptions in apps on Google Play generally have to be sold through Google Play Billing, with regional exceptions.',
     requirements: [
       { id: 'play-billing-use', text: 'Sell digital content through Google Play Billing',
@@ -254,7 +254,7 @@ export const RULES = [
   {
     id: 'play-ugc', store: 'google', section: 'User Generated Content policy',
     url: 'https://support.google.com/googleplay/android-developer/answer/9876937',
-    triggers: ['ugc'], verified: false,
+    triggers: ['ugc'], verified: true, checked: '2026-12-20',
     summary: 'Apps with user-generated content need terms users accept, moderation, an in-app way to report content and users, and a way to block users.',
     requirements: [
       { id: 'play-ugc-report', text: 'Let users report content and users inside the app',
@@ -265,7 +265,7 @@ export const RULES = [
   {
     id: 'play-bg-location', store: 'google', section: 'Location permissions (background location)',
     url: 'https://support.google.com/googleplay/android-developer/answer/9799150',
-    triggers: ['backgroundLocation'], verified: false,
+    triggers: ['backgroundLocation'], verified: true, checked: '2026-12-20',
     summary: 'Background location needs a prominent in-app disclosure before the permission prompt and a declaration in Play Console, and is only allowed for features users clearly benefit from.',
     requirements: [
       { id: 'prominent-disclosure', text: 'Show a prominent disclosure before asking for background location',
@@ -277,7 +277,7 @@ export const RULES = [
   {
     id: 'play-families', store: 'google', section: 'Families policy',
     url: 'https://support.google.com/googleplay/android-developer/answer/9893335',
-    triggers: ['kids'], verified: false,
+    triggers: ['kids'], verified: true, checked: '2026-12-20',
     summary: 'Apps aimed at children must meet the Families policy, including limits on ads and SDKs and accurate target-audience settings.',
     requirements: [
       { id: 'families-sdk', text: 'Use only Families-approved ad SDKs and set the target audience',

@@ -17,18 +17,111 @@ modules:
   jira:workflowValidator:
     - key: review-ready-store-gate
       name: Review Ready store gate
-      description: Blocks this transition while the work item has App Store or Google Play review gaps, or store sub-tasks that are not done.
+      description: 'Blocks this transition while the work item has App Store or Google Play review gaps, or store sub-tasks that are not done.'
       function: store-gate
+  rovo:mcp:
+    - key: review-ready-mcp
+      name: Review Ready
+      tools:
+        - get-store-requirements
+        - check-work-item
+        - check-release
+        - explain-rejection
+  rovo:agent:
+    - key: review-ready-agent
+      name: Review Ready
+      description: 'Checks Jira work and releases against App Store and Google Play review rules before you submit.'
+      prompt: resource:agent-prompt;agent.md
+      conversationStarters:
+        - Is release 3.2 in MOBL ready for the App Store?
+        - What store rules does "Sign in with Google" trigger?
+        - Check MOBL-59 for store review risks
+        - Apple rejected us under Guideline 5.1.1(v). What do we do?
+      actions:
+        - get-store-requirements
+        - check-work-item
+        - check-release
+        - explain-rejection
+  action:
+    - key: get-store-requirements
+      name: Get store requirements
+      function: tool-store-requirements
+      actionVerb: GET
+      description: 'For a planned app feature in plain words (e.g. "Sign in with Google"), returns the App Store and Google Play review rules it triggers, what each expects, official links and sub-tasks to plan. No Jira item needed.'
+      inputs:
+        feature:
+          title: Feature
+          type: string
+          required: true
+          description: 'The planned feature in plain words, for example "Sign in with Google and user accounts".'
+        details:
+          title: Details
+          type: string
+          required: false
+          description: 'Optional extra detail such as acceptance criteria.'
+        stores:
+          title: Stores
+          type: string
+          required: false
+          description: 'Which stores to check, "App Store", "Google Play" or "both". Defaults to both.'
+    - key: check-work-item
+      name: Check work item
+      function: tool-check-work-item
+      actionVerb: GET
+      description: 'Checks one Jira work item against App Store and Google Play review rules: status, rules triggered, what is planned and missing, and whether the "Ready for store" gate would let it through.'
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: 'The Jira work item key, for example MOBL-58.'
+    - key: check-release
+      name: Check release
+      function: tool-check-release
+      actionVerb: GET
+      description: 'Checks every work item in a Jira release (fix version) against App Store and Google Play review rules: is it ready to submit, which items are at risk and what each still needs.'
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: 'The Jira project key, for example MOBL.'
+        release:
+          title: Release
+          type: string
+          required: false
+          description: 'The release (fix version) name, for example 3.2. Defaults to the latest unreleased version.'
+    - key: explain-rejection
+      name: Explain rejection
+      function: tool-explain-rejection
+      actionVerb: GET
+      description: 'From an App Store or Google Play rejection message or guideline number (e.g. "Guideline 5.1.1(v)"), returns the matching rule, what the store expects and what to add so it passes.'
+      inputs:
+        rejection:
+          title: Rejection message
+          type: string
+          required: true
+          description: 'The rejection text from App Store Connect or Play Console, or just the guideline number.'
   function:
     - key: resolver
       handler: index.handler
     - key: store-gate
       handler: validator.validate
+    - key: tool-store-requirements
+      handler: tools.getStoreRequirements
+    - key: tool-check-work-item
+      handler: tools.checkWorkItem
+    - key: tool-check-release
+      handler: tools.checkReleaseTool
+    - key: tool-explain-rejection
+      handler: tools.explainRejection
 resources:
   - key: main
     path: src/frontend/index.jsx
   - key: release
     path: src/frontend/release.jsx
+  - key: agent-prompt
+    path: prompts
 permissions:
   scopes:
     - read:jira-work
