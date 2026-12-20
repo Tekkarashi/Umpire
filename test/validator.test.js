@@ -11,7 +11,7 @@ const issue = (summary, subtasks = [], description = '') => ({
 test('blocks when gaps are not planned', () => {
   const r = blockingReasons(issue('Premium recipe packs'));
   assert.ok(r.gaps.length >= 2);
-  assert.match(message('MOBL-1', r), /not ready for the store/);
+  assert.match(message('MOBL-1', r), /isn't ready for the store/);
 });
 
 test('blocks when store sub-tasks exist but are open', () => {

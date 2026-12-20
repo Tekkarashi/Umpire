@@ -22,19 +22,16 @@ export function blockingReasons(issue) {
   };
 }
 
+// Jira shows this as one paragraph, so keep it short: counts, the first item, a next step.
 export function message(key, { gaps, open }) {
-  const lines = [];
+  const parts = [];
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   if (gaps.length) {
-    lines.push(`${gaps.length} store review gap${gaps.length === 1 ? '' : 's'} not planned yet:`);
-    lines.push(...gaps.slice(0, 4).map((g) => `• ${g}`));
-    if (gaps.length > 4) lines.push(`…and ${gaps.length - 4} more.`);
+    const first = gaps[0].replace(/\s*\([^()]*\)$/, '');
+    parts.push(`${plural(gaps.length, 'store review gap')} not planned (first: "${first}")`);
   }
-  if (open.length) {
-    lines.push(`${open.length} store review sub-task${open.length === 1 ? '' : 's'} not done yet:`);
-    lines.push(...open.slice(0, 4).map((o) => `• ${o}`));
-    if (open.length > 4) lines.push(`…and ${open.length - 4} more.`);
-  }
-  return `Review Ready: ${key} is not ready for the store.\n${lines.join('\n')}`;
+  if (open.length) parts.push(`${plural(open.length, 'store sub-task')} not done (${open.slice(0, 3).map((o) => o.split(' ')[0]).join(', ')}${open.length > 3 ? '…' : ''})`);
+  return `Review Ready: ${key} isn't ready for the store. ${parts.join('; ')}. Open the Review Ready panel on ${key} to see the rules.`;
 }
 
 export async function validate(args) {
