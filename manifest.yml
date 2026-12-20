@@ -1,0 +1,25 @@
+modules:
+  jira:issuePanel:
+    - key: review-ready-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Review Ready
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/f2d2de10-1d03-441f-b5ce-0e4235ccd0dd
