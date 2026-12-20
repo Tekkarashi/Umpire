@@ -7,12 +7,28 @@ modules:
       render: native
       title: Review Ready
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:projectPage:
+    - key: review-ready-release-page
+      resource: release
+      resolver:
+        function: resolver
+      render: native
+      title: Review Ready
+  jira:workflowValidator:
+    - key: review-ready-store-gate
+      name: Review Ready store gate
+      description: Blocks this transition while the work item has App Store or Google Play review gaps, or store sub-tasks that are not done.
+      function: store-gate
   function:
     - key: resolver
       handler: index.handler
+    - key: store-gate
+      handler: validator.validate
 resources:
   - key: main
     path: src/frontend/index.jsx
+  - key: release
+    path: src/frontend/release.jsx
 permissions:
   scopes:
     - read:jira-work

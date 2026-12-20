@@ -1,38 +1,18 @@
-// Backend functions the issue panel calls with invoke().
+// Backend functions the issue panel and the release page call with invoke().
 // Requests run asUser(), so people only see and change what Jira already lets them.
 
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
-import { checkItem, suggestedSubtasks } from '../rules/matcher.js';
+import { checkItem, checkRelease, suggestedSubtasks } from '../rules/matcher.js';
+import { getIssue, getReleaseIssues, getVersions, toItem } from '../jira.js';
 
 const resolver = new Resolver();
 
-// Load the work item with the fields the matcher reads.
-async function loadItem(issueKey) {
-  const res = await api.asUser().requestJira(
-    route`/rest/api/3/issue/${issueKey}?fields=summary,description,labels,subtasks,comment,project,issuetype`,
-    { headers: { Accept: 'application/json' } },
-  );
-  if (!res.ok) throw new Error(`Could not read ${issueKey} (${res.status})`);
-  const issue = await res.json();
-  const f = issue.fields;
-  return {
-    issue,
-    item: {
-      key: issue.key,
-      summary: f.summary,
-      description: f.description,
-      labels: f.labels || [],
-      subtasks: (f.subtasks || []).map((s) => ({ key: s.key, summary: s.fields.summary })),
-      comments: (f.comment?.comments || []).map((c) => c.body),
-    },
-  };
-}
+// ---- Issue panel ----
 
 resolver.define('check', async ({ context }) => {
-  const issueKey = context.extension.issue.key;
-  const { item } = await loadItem(issueKey);
-  const result = checkItem(item);
+  const issue = await getIssue(context.extension.issue.key);
+  const result = checkItem(toItem(issue));
   return { ...result, subtasks: suggestedSubtasks(result) };
 });
 
@@ -40,8 +20,8 @@ resolver.define('check', async ({ context }) => {
 // cannot add duplicates.
 resolver.define('addSubtasks', async ({ context }) => {
   const issueKey = context.extension.issue.key;
-  const { issue, item } = await loadItem(issueKey);
-  const todo = suggestedSubtasks(checkItem(item));
+  const issue = await getIssue(issueKey);
+  const todo = suggestedSubtasks(checkItem(toItem(issue)));
   if (!todo.length) return { created: [] };
 
   // Find the project's sub-task issue type.
@@ -76,6 +56,34 @@ resolver.define('addSubtasks', async ({ context }) => {
     created.push((await res.json()).key);
   }
   return { created };
+});
+
+// ---- Release page ----
+
+resolver.define('releases', async ({ context }) => {
+  const versions = await getVersions(context.extension.project.key);
+  // Unreleased first, newest first.
+  return versions
+    .filter((v) => !v.archived)
+    .sort((a, b) => (a.released - b.released) || String(b.releaseDate || '').localeCompare(String(a.releaseDate || '')))
+    .map((v) => ({ id: v.id, name: v.name, released: v.released, releaseDate: v.releaseDate || null }));
+});
+
+resolver.define('checkRelease', async ({ payload }) => {
+  const issues = await getReleaseIssues(payload.versionId);
+  const report = checkRelease(issues.map(toItem));
+  // Add what the table needs and keep the payload small.
+  report.items = report.items.map((r, i) => ({
+    key: r.key,
+    summary: issues[i].fields.summary,
+    status: issues[i].fields.status?.name,
+    type: issues[i].fields.issuetype?.name,
+    result: r.status,
+    capabilities: r.capabilities.map((c) => c.label),
+    gaps: suggestedSubtasks(r).map((s) => s.summary),
+    stores: [...new Set(r.findings.filter((f) => f.status === 'gap').map((f) => f.store))],
+  }));
+  return report;
 });
 
 export const handler = resolver.getDefinitions();
