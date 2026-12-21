@@ -21,6 +21,7 @@ const panel = xcss({ paddingTop: 'space.200' });
 
 const RESULT = {
   'at-risk': { appearance: 'moved', label: 'Review risk' },
+  planned: { appearance: 'inprogress', label: 'Planned' },
   ready: { appearance: 'success', label: 'Review ready' },
   'no-rules': { appearance: 'default', label: 'No rules' },
   bug: { appearance: 'default', label: 'Bug, skipped' },
@@ -151,7 +152,7 @@ function ReleaseTab() {
   }
 
   // Riskiest first.
-  const order = { 'at-risk': 0, ready: 1, 'no-rules': 2, bug: 3 };
+  const order = { 'at-risk': 0, planned: 1, ready: 2, 'no-rules': 3, bug: 4 };
   const rows = (report?.items || [])
     .slice()
     .sort((a, b) => order[a.result] - order[b.result] || b.gaps.length - a.gaps.length)
@@ -163,6 +164,7 @@ function ReleaseTab() {
         { key: 'result', content: <Lozenge appearance={RESULT[it.result].appearance}>{RESULT[it.result].label}</Lozenge> },
         { key: 'gaps', content: it.gaps.length
           ? <Text>{it.gaps.join(' · ')}</Text>
+          : it.result === 'planned' ? <Text>Finish {it.toFinish.join(', ')}</Text>
           : <Text>{it.result === 'ready' ? `Planned: ${it.capabilities.join(', ').toLowerCase()}${it.notApplicable?.length ? `. Not applicable: ${it.notApplicable.join(', ').toLowerCase()}` : ''}` : '—'}</Text> },
       ],
     }));
@@ -188,6 +190,7 @@ function ReleaseTab() {
         <Stack space="space.300">
           <Inline space="space.200" shouldWrap>
             <Tile value={report.atRisk} label="Review risk" appearance="moved" />
+            {report.planned > 0 && <Tile value={report.planned} label="Planned" appearance="inprogress" />}
             <Tile value={report.ready} label="Review ready" appearance="success" />
             <Tile value={report.untouched} label="No store rules" appearance="default" />
             <Tile value={report.items.reduce((n, i) => n + i.gaps.length, 0)} label="things still to plan" />

@@ -114,13 +114,18 @@ resolver.define('checkRelease', async ({ context, payload }) => {
   const report = checkRelease(issues.map(toItem), { stores, dismissedByKey });
   report.privacy = privacyChanges(report);
   for (const s of ['apple', 'google']) if (!stores.includes(s)) report.privacy[s] = null;
+  // Same verdict as the sidebar and the gate: "planned" while Umpire's sub-tasks are open.
+  const open = issues.map((issue) => blockingReasons(issue, stores).open.map((o) => o.split(' ')[0]));
+  report.planned = report.items.filter((r, i) => verdict(r, open[i]) === 'planned').length;
+  report.ready -= report.planned;
   // Add what the table needs and keep the payload small.
   report.items = report.items.map((r, i) => ({
     key: r.key,
     summary: issues[i].fields.summary,
     status: issues[i].fields.status?.name,
     type: issues[i].fields.issuetype?.name,
-    result: r.status,
+    result: verdict(r, open[i]),
+    toFinish: open[i],
     capabilities: r.capabilities.map((c) => c.label),
     gaps: suggestedSubtasks(r).map((s) => s.summary),
     notApplicable: r.findings.flatMap((f) => f.requirements.filter((q) => q.notApplicable).map((q) => q.text)),

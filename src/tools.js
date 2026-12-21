@@ -99,19 +99,24 @@ async function loadRelease(payload) {
 export async function checkReleaseTool(payload) {
   const loaded = await loadRelease(payload);
   if (loaded.error) return loaded;
-  const { projectKey, version, issues, report } = loaded;
+  const { projectKey, version, issues, report, stores } = loaded;
+  // Same verdict as the sidebar and the gate: planned items still have Umpire sub-tasks open.
+  const openOf = (key) => blockingReasons(issues.find((i) => i.key === key), stores).open;
+  const planned = report.items.filter((r) => r.status === 'ready' && openOf(r.key).length);
+  const plannedKeys = new Set(planned.map((r) => r.key));
   return {
     project: projectKey,
     release: version.name,
     verdict: report.atRisk ? `Not ready: ${report.atRisk} work item${report.atRisk === 1 ? '' : 's'} with unplanned store review gaps` : 'No unplanned store review gaps',
-    counts: { reviewRisk: report.atRisk, reviewReady: report.ready, noStoreRules: report.untouched, bugReportsSkipped: report.bugs, thingsToPlan: report.items.reduce((n, r) => n + suggestedSubtasks(r).length, 0) },
+    counts: { reviewRisk: report.atRisk, plannedSubtasksNotDone: planned.length, reviewReady: report.ready - planned.length, noStoreRules: report.untouched, bugReportsSkipped: report.bugs, thingsToPlan: report.items.reduce((n, r) => n + suggestedSubtasks(r).length, 0) },
     atRisk: report.items.filter((r) => r.status === 'at-risk').map((r, _i) => ({
       workItem: r.key,
       summary: issues.find((i) => i.key === r.key)?.fields.summary,
       missing: suggestedSubtasks(r).map((s) => `${s.summary} (${s.refs.join('; ')})`),
       rules: r.findings.filter((f) => f.status === 'gap').map((f) => ({ store: storeName(f.store), rule: f.section, url: f.url })),
     })),
-    ready: report.items.filter((r) => r.status === 'ready').map((r) => r.key),
+    plannedNotDone: planned.map((r) => ({ workItem: r.key, storeSubtasksNotDone: openOf(r.key) })),
+    ready: report.items.filter((r) => r.status === 'ready' && !plannedKeys.has(r.key)).map((r) => r.key),
     note: NOTE,
   };
 }
