@@ -119,6 +119,35 @@ function StoreSetting({ stores, onSaved }) {
   );
 }
 
+// What "Add sample stories" did, with links to the new work items.
+function SampleMessage({ sample }) {
+  if (!sample?.created?.length) return null;
+  return (
+    <SectionMessage appearance="success" title={`Added ${sample.created.length} sample stories`}>
+      <Inline space="space.100" shouldWrap>
+        {sample.created.map((k) => <Link key={k} href={`/browse/${k}`}>{k}</Link>)}
+      </Inline>
+      <Text>Open one to see its Umpire status in the details sidebar. They are listed below as "Sample stories", labelled umpire-sample.</Text>
+    </SectionMessage>
+  );
+}
+
+// Adds five sample stories (and a release) to an empty project.
+function SampleButton({ onDone }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const add = async () => {
+    setBusy(true); setError(null);
+    try { onDone(await invoke('addSamples')); } catch (e) { setError(e.message || String(e)); setBusy(false); }
+  };
+  return (
+    <Stack space="space.100">
+      <LoadingButton appearance="primary" isLoading={busy} onClick={add}>Add sample stories</LoadingButton>
+      {error && <Text>{error}</Text>}
+    </Stack>
+  );
+}
+
 function ReleaseTab() {
   const [releases, setReleases] = useState(null);
   const [stores, setStores] = useState(['apple', 'google']);
@@ -126,16 +155,18 @@ function ReleaseTab() {
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    invoke('releases')
-      .then(({ versions, stores: s }) => {
-        setReleases(versions);
-        setStores(s);
-        const first = versions.find((r) => !r.released) || versions[0];
-        if (first) setSelected({ label: first.name, value: first.id });
-      })
-      .catch((e) => setError(e.message || String(e)));
-  }, []);
+  const [sample, setSample] = useState(null);
+  const load = (preferSample = false) => invoke('releases')
+    .then(({ versions, stores: s }) => {
+      setReleases(versions);
+      setStores(s);
+      const first = (preferSample ? versions.find((r) => r.id === 'umpire-sample') : null) || versions.find((r) => !r.released) || versions[0];
+      if (first) setSelected({ label: first.name, value: first.id });
+    })
+    .catch((e) => setError(e.message || String(e)));
+  const reload = (res) => { setSample(res || null); setReleases(null); load(Boolean(res?.created?.length)); };
+
+  useEffect(() => { load(); }, []);
 
   useEffect(() => {
     if (!selected) return;
@@ -148,7 +179,16 @@ function ReleaseTab() {
   if (error) return <SectionMessage appearance="error" title="Umpire could not load this release"><Text>{error}</Text></SectionMessage>;
   if (!releases) return <Spinner label="Loading releases" />;
   if (!releases.length) {
-    return <EmptyState header="No releases yet" description="Create a release (fix version) in this project and add work items to it. Umpire will check them against App Store and Google Play rules. Meanwhile, try a feature description in the next tab." />;
+    return (
+      <Stack space="space.200">
+        <EmptyState
+          header="No releases yet"
+          description="Create a release (fix version) in this project and add work items to it, and Umpire checks them against App Store and Google Play rules. Or add five sample stories to see how it works."
+        />
+        <Inline alignInline="center"><SampleButton onDone={reload} /></Inline>
+        <SampleMessage sample={sample} />
+      </Stack>
+    );
   }
 
   // Riskiest first.
@@ -185,6 +225,7 @@ function ReleaseTab() {
         </Stack>
         <StoreSetting stores={stores} onSaved={setStores} />
       </Inline>
+      <SampleMessage sample={sample} />
 
       {!report ? <Spinner label="Checking the release" /> : (
         <Stack space="space.300">
@@ -196,9 +237,15 @@ function ReleaseTab() {
             <Tile value={report.items.reduce((n, i) => n + i.gaps.length, 0)} label="things still to plan" />
             {report.bugs > 0 && <Tile value={report.bugs} label="bug reports skipped" />}
           </Inline>
-          {report.atRisk === 0 && report.items.length > 0 && (
+          {report.atRisk === 0 && (report.planned || 0) + report.ready > 0 && (
             <SectionMessage appearance="success" title={`${selected.label} has no unplanned store review gaps`}>
-              <Text>Every rule this release triggers is planned. Check that the store sub-tasks are done before you submit.</Text>
+              <Text>{report.planned ? 'Every rule this release triggers is planned. Finish the store sub-tasks before you submit.' : 'Every rule this release triggers is planned and its store sub-tasks are done.'}</Text>
+            </SectionMessage>
+          )}
+          {report.atRisk + (report.planned || 0) + report.ready === 0 && !sample && (
+            <SectionMessage appearance="information" title="Nothing in this release touches a store rule Umpire tracks">
+              <Text>To see Umpire at work, add five sample stories to this project: login, AI, purchases, a community feed, and one that triggers no rules.</Text>
+              <SampleButton onDone={reload} />
             </SectionMessage>
           )}
           <DynamicTable head={head} rows={rows} emptyView="No work items in this release yet." />

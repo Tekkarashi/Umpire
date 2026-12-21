@@ -46,8 +46,9 @@ export async function getIssue(issueKey, who = 'user') {
   return res.json();
 }
 
-// All work items in a release (fix version), sub-tasks excluded.
-export async function getReleaseIssues(versionId, who = 'user') {
+// All work items in a release (fix version), sub-tasks excluded. Pass { jql } instead of
+// a version id for another set, such as the sample stories.
+export async function getReleaseIssues(versionId, who = 'user', jql = null) {
   const issues = [];
   let nextPageToken;
   do {
@@ -55,7 +56,7 @@ export async function getReleaseIssues(versionId, who = 'user') {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        jql: `fixVersion = ${Number(versionId)} AND issuetype not in subTaskIssueTypes() ORDER BY key ASC`,
+        jql: jql || `fixVersion = ${Number(versionId)} AND issuetype not in subTaskIssueTypes() ORDER BY key ASC`,
         fields: ITEM_FIELDS.split(','),
         properties: [NA_PROPERTY],
         maxResults: 100,

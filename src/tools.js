@@ -56,7 +56,7 @@ export async function getStoreRequirements(payload) {
 // 2. Check one Jira work item.
 export async function checkWorkItem(payload) {
   const key = String(payload?.issueKey || payload?.context?.jira?.issueKey || '').trim().toUpperCase();
-  if (!key) return { error: 'Give a Jira work item key, for example MOBL-58.' };
+  if (!key) return { error: 'Ask which work item to check: give its key, for example MOBL-58.' };
   const issue = await getIssue(key);
   const stores = await getStores(issue.fields.project?.key);
   const result = checkItem(toItem(issue), { stores, dismissed: notApplicableOf(issue) });
@@ -78,9 +78,12 @@ export async function checkWorkItem(payload) {
 // Find a release by name (or the latest unreleased one) and check it.
 // Returns { error } or { projectKey, version, issues, report }.
 async function loadRelease(payload) {
-  const projectKey = String(payload?.projectKey || payload?.context?.jira?.projectKey || '').trim().toUpperCase();
+  // No project named: use the page the person is on (a project, or a work item's project).
+  const jiraContext = payload?.context?.jira || {};
+  const projectKey = String(payload?.projectKey || jiraContext.projectKey || String(jiraContext.issueKey || '').split('-')[0] || '')
+    .trim().toUpperCase();
   const releaseName = String(payload?.release || '').trim();
-  if (!projectKey) return { error: 'Give the Jira project key, for example MOBL.' };
+  if (!projectKey) return { error: 'Ask which Jira project to check: give its key, for example MOBL.' };
   const versions = await getVersions(projectKey);
   const unreleased = versions.filter((v) => !v.released && !v.archived);
   const version = releaseName
@@ -88,7 +91,10 @@ async function loadRelease(payload) {
       || versions.find((v) => v.name.toLowerCase().includes(releaseName.toLowerCase()))
     : unreleased[unreleased.length - 1];
   if (!version) {
-    return { error: `No release "${releaseName}" in ${projectKey}.`, releases: versions.map((v) => v.name) };
+    return {
+      error: releaseName ? `No release "${releaseName}" in ${projectKey}.` : `${projectKey} has no unreleased version. Name a release to check.`,
+      releases: versions.map((v) => v.name),
+    };
   }
   const [issues, stores] = await Promise.all([getReleaseIssues(version.id), getStores(projectKey)]);
   const dismissedByKey = Object.fromEntries(issues.map((i) => [i.key, notApplicableOf(i)]));

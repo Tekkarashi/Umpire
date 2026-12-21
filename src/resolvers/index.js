@@ -11,6 +11,7 @@ import {
   getIssue, getReleaseIssues, getVersions, toItem, notApplicableOf, getStores, setStores, saveNotApplicable,
 } from '../jira.js';
 import { blockingReasons, verdict } from '../validator.js';
+import { addSampleStories, SAMPLE_ID, SAMPLE_LABEL } from '../samples.js';
 
 const resolver = new Resolver();
 
@@ -103,12 +104,26 @@ resolver.define('releases', async ({ context }) => {
     .filter((v) => !v.archived)
     .sort((a, b) => (a.released - b.released) || String(b.releaseDate || '').localeCompare(String(a.releaseDate || '')))
     .map((v) => ({ id: v.id, name: v.name, released: v.released, releaseDate: v.releaseDate || null }));
+  // Sample stories (from "Add sample stories") show as their own entry, after real releases.
+  const sample = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jql: sampleJql(projectKey), fields: ['summary'], maxResults: 1 }),
+  });
+  if (sample.ok && (await sample.json()).issues?.length) list.push({ id: SAMPLE_ID, name: 'Sample stories', released: false, releaseDate: null });
   return { versions: list, stores };
 });
 
+// Sample stories for an empty project, so Umpire can be tried in a minute.
+resolver.define('addSamples', async ({ context }) => addSampleStories(context.extension.project));
+
+const sampleJql = (projectKey) => `project = "${projectKey}" AND labels = ${SAMPLE_LABEL} AND issuetype not in subTaskIssueTypes() ORDER BY key ASC`;
+
 resolver.define('checkRelease', async ({ context, payload }) => {
+  const projectKey = context.extension.project.key;
   const [issues, stores] = await Promise.all([
-    getReleaseIssues(payload.versionId), getStores(context.extension.project.key),
+    payload.versionId === SAMPLE_ID ? getReleaseIssues(null, 'user', sampleJql(projectKey)) : getReleaseIssues(payload.versionId),
+    getStores(projectKey),
   ]);
   const dismissedByKey = Object.fromEntries(issues.map((i) => [i.key, notApplicableOf(i)]));
   const report = checkRelease(issues.map(toItem), { stores, dismissedByKey });

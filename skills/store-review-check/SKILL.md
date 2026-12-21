@@ -14,14 +14,14 @@ Umpire knows which App Store Review Guidelines and Google Play policies a featur
 | The person... | Call | Inputs |
 |---|---|---|
 | describes a feature in words ("Sign in with Google", "AI chat that reads photos") | `get-store-requirements` | `feature`, optional `details`, optional `stores` ("App Store", "Google Play" or "both") |
-| names a Jira work item (MOBL-58) | `check-work-item` | `issueKey` |
-| asks if a release is ready for the store | `check-release` | `projectKey`, optional `release` (defaults to the next unreleased version) |
+| names a Jira work item (MOBL-58) | `check-work-item` | `issueKey` (in Jira, leave empty for the item being viewed) |
+| asks if a release is ready for the store | `check-release` | `projectKey` (in Jira, leave empty for the project being viewed), optional `release` (defaults to the next unreleased version) |
 | pastes a rejection message or a guideline number ("Guideline 5.1.1(v)") | `explain-rejection` | `rejection` |
 | asks what changes on the App Store privacy label or Google Play Data safety form | `get-privacy-changes` | `projectKey`, optional `release` |
 
 ## Read the result
 
-- `status` / `verdict`: lead your answer with it in one line (at risk, ready, no store rules triggered).
+- `status` / `verdict`: lead your answer with it in one line: at risk (gaps not planned), planned (gaps planned, store sub-tasks not done), ready, or no store rules triggered. `plannedNotDone` lists the work items still finishing their store sub-tasks.
 - `rules[].missing`: what the team has not planned yet. Give each with its store and rule, for example "App Store 4.8: offer an equivalent login such as Sign in with Apple".
 - `rules[].url`: the only link to give for that rule. Copy it exactly.
 - `readyForStoreGate`: "blocked" means moving the item to the "Ready for store" status will fail until the gaps are planned and their sub-tasks are done.

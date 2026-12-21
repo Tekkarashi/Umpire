@@ -16,9 +16,9 @@ Umpire reads the ticket as it's written, says which rules it triggers and what's
 
 | Where | What you see |
 |---|---|
-| **Every work item, sidebar** | An "Umpire" section with a status: `3 to plan`, `2 to finish`, `Ready`, `No rules` or `Bug`, without clicking anything. Expand it for the full check. |
+| **Every work item, sidebar** | A "Store review" section from Umpire with a status: `3 to plan`, `2 to finish`, `Ready`, `No rules` or `Bug`, without clicking anything. Expand it for the full check. |
 | **Work item panel** | The rules the item triggers, the words that triggered them, what's planned ✅ and what isn't ⬜, and a link to each official rule. **Add sub-tasks** creates one sub-task per gap. **Not applicable** records a reason (on the item and as a comment) when a rule doesn't apply; **Undo** reverses it. It re-checks when the item is edited. |
-| **Project page "Umpire"** | *Release check*: every item in a release with its status, plus the App Store privacy label and Google Play Data safety entries the release likely adds. *This project ships to*: App Store, Google Play or both (project admins). *Try a feature*: type an idea and see its rules before a ticket exists. Too vague to call ("Make it AI native")? Umpire asks the one question that decides it and offers an example to check. *Rules we track*: all 21 rules with official links and the date each was re-checked. |
+| **Project page "Umpire"** | *Release check*: every item in a release with its status, plus the App Store privacy label and Google Play Data safety entries the release likely adds. *This project ships to*: App Store, Google Play or both (project admins). *Try a feature*: type an idea and see its rules before a ticket exists. Too vague to call ("Make it AI native")? Umpire asks the one question that decides it and offers an example to check. *Rules we track*: all 21 rules with official links and the date each was re-checked. On an empty project, **Add sample stories** sets up five realistic stories to try it on. |
 | **Workflow validator "Umpire store gate"** | Blocks a transition (for example to "Ready for store") while an item has unplanned gaps or open store sub-tasks. |
 | **Rovo agent "Umpire"** | Ask in Rovo chat: "Is release 3.2 in MOBL ready for the App Store?", "Apple rejected us under 5.1.1(v). What do we do?" |
 | **MCP tools + skill** | Five tools (Get store requirements, Check work item, Check release, Explain rejection, Get privacy changes) for Rovo and, through Atlassian's MCP server, for Claude, ChatGPT or Cursor. [`skills/store-review-check/SKILL.md`](skills/store-review-check/SKILL.md) tells any agent which tool to use when. |
@@ -35,16 +35,19 @@ We measured it on real issues, not demo data: [eval/RESULTS.md](eval/RESULTS.md)
 
 ## Try it (for judges)
 
-1. **Install** with the link on the Devpost page (Jira Cloud). The scopes: read and write Jira work (to read items, and to create sub-tasks or comments only when you click) and app storage (one setting per project).
-2. **Create a work item**, for example a Story titled `Sign in with Google`, and open it.
-   - The details sidebar shows an **Umpire** section with `5 to plan`. Expand it to see the full check.
+About five minutes on any Jira Cloud site. Nothing to configure except the optional store gate (step 6).
+
+1. **Install** with the link on the Devpost page. Scopes: read and write Jira work (to read items, and to create sub-tasks, comments or sample stories only when you click) and app storage (one setting per project). The first time you open Umpire, Jira may show **Allow access**: that's Forge's one-time consent for Umpire to read Jira as you.
+2. **Add sample stories.** Open any project, then its **Umpire** tab (in the top tabs, or under **More**). On a project without releases, click **Add sample stories**. That creates five stories labelled `umpire-sample` (Google login, an AI assistant, in-app purchases, a community feed, and dark mode, which triggers nothing). The Release check lists them as **Sample stories**, riskiest first, with the privacy label and Data safety entries they add. You can also write your own: any work item titled like `Sign in with Google` works.
+3. **Open a story**, for example "Sign in with Google".
+   - The details sidebar shows a **Store review** section with a status such as `5 to plan`. Expand it for the full check.
    - Or click the **apps** button ("View app actions") under the title and choose **Umpire** to open it as a panel.
-3. Click **Not applicable** next to a requirement, give a reason, then **Save**. It moves to ➖ and a comment records who decided and why. **Undo** puts it back.
-4. Click **Add N sub-tasks**: one sub-task per gap, labelled `umpire`. The status turns `4 to finish` (planned, sub-tasks still open) and `Ready` once those sub-tasks are done, the same moment the store gate lets the item through.
-5. **Project page**: open the project's **Umpire** tab (in the top tabs, or under **More**). Pick a release, change *This project ships to*, and try the examples in *Try a feature*.
-6. **Store gate** (needs a project admin): open the project's workflow in the workflow editor, select the transition into your "Ready for store" (or any) status, add a validator rule, choose **Umpire store gate** and publish. Moving an item with gaps through that transition is then blocked with a message naming what's missing.
-7. **Rovo** (if Rovo is on for the site): open Rovo chat, pick the **Umpire** agent and try a conversation starter.
-8. **MCP for outside agents**: once a site admin allows the app's tools for Atlassian's MCP server, they're at `https://mcp.atlassian.com/forge/f2d2de10-1d03-441f-b5ce-0e4235ccd0dd`. Give the agent `skills/store-review-check/SKILL.md`.
+4. Click **Not applicable** next to a requirement, give a reason, then **Save**. It moves to "Already planned" with ➖, and a comment records who decided and why. **Undo** puts it back.
+5. Click **Add N sub-tasks**: one sub-task per gap, labelled `umpire`. The status turns `N to finish` (planned, sub-tasks still open), and `Ready` once those sub-tasks are done.
+6. **Store gate** (optional, needs a Jira admin; company-managed projects): open the project's workflow in the workflow editor, select the transition into the status you use for "ready for the store", and under **Validate details** click **+**, choose **Umpire store gate**, **Add**, then **Update workflow**. Moving an item with gaps or open store sub-tasks through that transition then fails with a message naming what's missing.
+7. **Try a feature** tab: type an idea, or try the examples. Type something vague like `Make it AI native` and Umpire asks the question that decides it.
+8. **Rovo** (if Rovo is on for the site): open Rovo chat, switch to the **Umpire** agent and try a conversation starter. With a work item open, "Check this work item for store review risks" checks the item you're viewing.
+9. **MCP for outside agents**: once a site admin allows the app's tools for Atlassian's MCP server, they're at `https://mcp.atlassian.com/forge/f2d2de10-1d03-441f-b5ce-0e4235ccd0dd`. Give the agent `skills/store-review-check/SKILL.md`.
 
 ## How it works
 
@@ -57,7 +60,7 @@ Jira work item ─► jira.js (reads as the user) ─► matcher.js ─► ruleb
 - [`src/rules/rulebook.js`](src/rules/rulebook.js): the capabilities (social login, accounts, AI, purchases, subscriptions, user content, location, tracking, camera, kids, health and more) with context-aware patterns, and the rules they trigger. Rule summaries are in our own words; `checked` is the date the official page was last re-read.
 - [`src/rules/matcher.js`](src/rules/matcher.js): pure functions. It cleans the text (drops code, links, unticked template boxes, bot footers and AI-disclosure lines), ignores negated mentions ("no chat"), detects bug reports, then compares what the item triggers with what it already plans in sub-tasks, description and comments. The same ticket always gets the same answer, and every finding shows the words it matched.
 - [`src/rules/privacy.js`](src/rules/privacy.js): maps capabilities to App Store privacy label and Data safety data types.
-- [`src/resolvers/index.js`](src/resolvers/index.js), [`src/tools.js`](src/tools.js), [`src/validator.js`](src/validator.js), [`src/status.js`](src/status.js): the Forge entry points.
+- [`src/resolvers/index.js`](src/resolvers/index.js), [`src/tools.js`](src/tools.js), [`src/validator.js`](src/validator.js), [`src/status.js`](src/status.js): the Forge entry points. [`src/samples.js`](src/samples.js): the sample stories.
 - [`src/frontend/`](src/frontend): the UI Kit (`@forge/react`) panel and project page.
 
 Data: reads happen as the signed-in user, writes only when someone clicks, and one non-personal setting per project is kept in Forge storage. See [PRIVACY.md](PRIVACY.md).

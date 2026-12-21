@@ -57,9 +57,9 @@ modules:
       skills:
         - store-review-check
       conversationStarters:
-        - Is release 3.2 in MOBL ready for the App Store?
         - What store rules does "Sign in with Google" trigger?
-        - Check MOBL-59 for store review risks
+        - Is our next release ready for the App Store?
+        - Check this work item for store review risks
         - Apple rejected us under Guideline 5.1.1(v). What do we do?
       actions:
         - get-store-requirements
@@ -98,8 +98,8 @@ modules:
         issueKey:
           title: Work item key
           type: string
-          required: true
-          description: 'The Jira work item key, for example MOBL-58.'
+          required: false
+          description: 'The Jira work item key, for example MOBL-58. Leave empty to use the work item the person is viewing.'
     - key: check-release
       name: Check release
       function: tool-check-release
@@ -109,8 +109,8 @@ modules:
         projectKey:
           title: Project key
           type: string
-          required: true
-          description: 'The Jira project key, for example MOBL.'
+          required: false
+          description: 'The Jira project key, for example MOBL. Leave empty to use the project the person is viewing.'
         release:
           title: Release
           type: string
@@ -136,8 +136,8 @@ modules:
         projectKey:
           title: Project key
           type: string
-          required: true
-          description: 'The Jira project key, for example MOBL.'
+          required: false
+          description: 'The Jira project key, for example MOBL. Leave empty to use the project the person is viewing.'
         release:
           title: Release
           type: string
