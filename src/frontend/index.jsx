@@ -7,7 +7,7 @@ import ForgeReconciler, {
   Spinner, Stack, Tag, TagGroup, Text, Textfield,
 } from '@forge/react';
 import { invoke, router, events } from '@forge/bridge';
-import { Finding, storeName } from './shared.jsx';
+import { Finding, Hints, storeName } from './shared.jsx';
 
 const STATUS = {
   'at-risk': { appearance: 'moved', label: 'Review risk' },
@@ -135,6 +135,7 @@ const App = () => {
       {result.status === 'no-rules' && (
         <Text>Nothing in this item touches a store review rule we track. Login, payments, AI, user content, location and tracking all do.</Text>
       )}
+      {result.status === 'no-rules' && <Hints hints={result.hints} />}
 
       {created.length > 0 && (
         <SectionMessage appearance="success" title={`Added ${created.length} sub-task${created.length === 1 ? '' : 's'}`}>

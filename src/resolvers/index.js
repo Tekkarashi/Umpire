@@ -3,7 +3,8 @@
 
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
-import { checkItem, checkRelease, suggestedSubtasks, requirementKey } from '../rules/matcher.js';
+import { checkItem, checkRelease, suggestedSubtasks, requirementKey, itemText, cleanText } from '../rules/matcher.js';
+import { hintsFor } from '../rules/hints.js';
 import { privacyChanges } from '../rules/privacy.js';
 import { RULES, CAPABILITIES } from '../rules/rulebook.js';
 import {
@@ -25,7 +26,8 @@ async function checkIssue(issueKey, includeBugs = false) {
 resolver.define('check', async ({ context, payload }) => {
   const { issue, stores, result } = await checkIssue(context.extension.issue.key, Boolean(payload?.includeBugs));
   const { open } = blockingReasons(issue, stores);
-  return { ...result, status: verdict(result, open), openSubtasks: open, stores, subtasks: suggestedSubtasks(result) };
+  const hints = result.status === 'bug' ? [] : hintsFor(cleanText(itemText(toItem(issue))), result.capabilities.map((c) => c.id));
+  return { ...result, status: verdict(result, open), openSubtasks: open, stores, hints, subtasks: suggestedSubtasks(result) };
 });
 
 // Mark one requirement "Not applicable" (with a reason), or undo that.
@@ -138,7 +140,7 @@ resolver.define('tryFeature', async ({ context, payload }) => {
   const stores = await getStores(context.extension.project?.key);
   const [summary, ...rest] = text.split('\n');
   const result = checkItem({ key: 'try', summary, description: rest.join('\n') }, { stores, includeBugs: true });
-  return { ...result, subtasks: suggestedSubtasks(result) };
+  return { ...result, hints: hintsFor(text, result.capabilities.map((c) => c.id)), subtasks: suggestedSubtasks(result) };
 });
 
 // "Rules we track": the whole rule book, so people can see what is and isn't covered.

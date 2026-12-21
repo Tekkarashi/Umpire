@@ -1,7 +1,27 @@
 // Pieces shared by the issue panel and the project page.
 
 import React from 'react';
-import { Box, Inline, Link, Lozenge, Stack, Strong, Text, xcss } from '@forge/react';
+import { Box, Button, Inline, Link, Lozenge, SectionMessage, Stack, Strong, Text, xcss } from '@forge/react';
+
+// "Say more" hints for vague descriptions (see src/rules/hints.js).
+// onTry: when given, each example is a button that checks the example.
+export function Hints({ hints, onTry }) {
+  if (!hints?.length) return null;
+  return (
+    <SectionMessage appearance="discovery" title="Say a bit more and Umpire can make the call">
+      <Stack space="space.150">
+        {hints.map((h) => (
+          <Stack key={h.id} space="space.050">
+            <Text><Strong>{h.topic}.</Strong> {h.ask}</Text>
+            {onTry
+              ? <Inline><Button appearance="link" spacing="compact" onClick={() => onTry(h.example)}>Try: {h.example}</Button></Inline>
+              : <Text>For example: "{h.example}"</Text>}
+          </Stack>
+        ))}
+      </Stack>
+    </SectionMessage>
+  );
+}
 
 export const storeName = (s) => (s === 'apple' ? 'App Store' : 'Google Play');
 

@@ -8,7 +8,7 @@ import ForgeReconciler, {
   TextArea, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { Finding, storeName } from './shared.jsx';
+import { Finding, Hints, storeName } from './shared.jsx';
 
 const tileStyle = {
   borderColor: 'color.border', borderStyle: 'solid', borderWidth: 'border.width',
@@ -251,14 +251,15 @@ function TryTab() {
       {result && (
         <Stack space="space.150">
           <Inline space="space.100" alignBlock="center" shouldWrap>
-            <Lozenge appearance={RESULT[result.status].appearance} isBold>{result.status === 'no-rules' ? 'No store rules triggered' : RESULT[result.status].label}</Lozenge>
+            <Lozenge appearance={result.status === 'no-rules' && result.hints?.length ? 'new' : RESULT[result.status].appearance} isBold>{result.status !== 'no-rules' ? RESULT[result.status].label : result.hints?.length ? 'Need more detail' : 'No store rules triggered'}</Lozenge>
             {result.subtasks.length > 0 && <Text>{result.subtasks.length} thing{result.subtasks.length === 1 ? '' : 's'} to plan</Text>}
           </Inline>
           {result.capabilities.length > 0 && (
             <TagGroup>{result.capabilities.map((c) => <Tag key={c.id} text={c.label} />)}</TagGroup>
           )}
           {result.findings.map((f) => <Finding key={f.ruleId} f={f} />)}
-          {result.status === 'no-rules' && <Text>Nothing here touches a store review rule we track. See the rules tab for what Umpire looks for.</Text>}
+          {result.status === 'no-rules' && !result.hints?.length && <Text>Nothing here touches a store review rule we track. See the rules tab for what Umpire looks for.</Text>}
+          <Hints hints={result.hints} onTry={(ex) => { setText(ex); run(ex); }} />
         </Stack>
       )}
     </Stack>
