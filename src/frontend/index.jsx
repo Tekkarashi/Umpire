@@ -1,49 +1,67 @@
-// Review Ready issue panel (UI Kit).
+// Umpire issue panel (UI Kit).
 // Shows which App Store / Google Play rules this work item triggers and what it hasn't planned for.
 
 import React, { useEffect, useState, useCallback } from 'react';
 import ForgeReconciler, {
-  Box, Button, Heading, Inline, Link, LoadingButton, Lozenge, SectionMessage,
-  Spinner, Stack, Strong, Tag, TagGroup, Text, xcss,
+  Button, ButtonGroup, Heading, Inline, LoadingButton, Lozenge, SectionMessage,
+  Spinner, Stack, Tag, TagGroup, Text, Textfield,
 } from '@forge/react';
-import { invoke, router } from '@forge/bridge';
-
-const storeName = (s) => (s === 'apple' ? 'App Store' : 'Google Play');
-
-const card = xcss({
-  borderColor: 'color.border', borderStyle: 'solid', borderWidth: 'border.width',
-  borderRadius: 'border.radius', padding: 'space.150',
-});
+import { invoke, router, events } from '@forge/bridge';
+import { Finding, storeName } from './shared.jsx';
 
 const STATUS = {
   'at-risk': { appearance: 'moved', label: 'Review risk' },
   ready: { appearance: 'success', label: 'Review ready' },
   'no-rules': { appearance: 'default', label: 'No store rules triggered' },
+  bug: { appearance: 'default', label: 'Bug report' },
 };
 
-function Finding({ f }) {
+// One open requirement with "Not applicable" (needs a reason), or a not-applicable one with "Undo".
+function Requirement({ r, onChanged }) {
+  const [editing, setEditing] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const save = async (undo) => {
+    setBusy(true); setError(null);
+    try {
+      await invoke('setNotApplicable', { requirement: r.text, reason, undo });
+      setEditing(false); setReason('');
+      onChanged();
+    } catch (e) {
+      setError(e.message || String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (r.notApplicable) {
+    return (
+      <Inline space="space.100" alignBlock="center" shouldWrap>
+        <Text>➖ {r.text}: not applicable ({r.notApplicable})</Text>
+        <LoadingButton appearance="subtle" spacing="compact" isLoading={busy} onClick={() => save(true)}>Undo</LoadingButton>
+      </Inline>
+    );
+  }
+  if (r.covered) return <Text>✅ {r.text} (found "{r.evidence}")</Text>;
   return (
-    <Box xcss={card}>
-      <Stack space="space.075">
-        <Inline space="space.100" alignBlock="center" shouldWrap>
-          <Lozenge appearance={f.store === 'apple' ? 'new' : 'inprogress'}>{storeName(f.store)}</Lozenge>
-          <Strong>{f.section}</Strong>
-          {f.status === 'covered' ? <Lozenge appearance="success">Planned</Lozenge> : <Lozenge appearance="moved">Gap</Lozenge>}
-        </Inline>
-        <Text>
-          Triggered by {f.triggeredBy.map((t) => `${t.label.toLowerCase()} ("${t.evidence}")`).join(', ')}.
-        </Text>
-        <Stack space="space.050">
-          {f.requirements.map((r) => (
-            <Text key={r.id}>{r.covered ? '✅' : '⬜'} {r.text}{r.covered ? ` (found "${r.evidence}")` : ''}</Text>
-          ))}
+    <Stack space="space.050">
+      <Inline space="space.100" alignBlock="center" shouldWrap>
+        <Text>⬜ {r.text}</Text>
+        {!editing && <Button appearance="subtle" spacing="compact" onClick={() => setEditing(true)}>Not applicable</Button>}
+      </Inline>
+      {editing && (
+        <Stack space="space.075">
+          <Textfield placeholder="Why doesn't it apply? Saved as a comment." value={reason} onChange={(e) => setReason(e.target.value)} />
+          <ButtonGroup>
+            <LoadingButton appearance="primary" spacing="compact" isLoading={busy} isDisabled={!reason.trim()} onClick={() => save(false)}>Save</LoadingButton>
+            <Button appearance="subtle" spacing="compact" onClick={() => setEditing(false)}>Cancel</Button>
+          </ButtonGroup>
         </Stack>
-        <Inline space="space.100" alignBlock="center">
-          <Link href={f.url} openNewTab>Read the official rule</Link>
-          {!f.verified && <Lozenge>Wording not yet re-checked</Lozenge>}
-        </Inline>
-      </Stack>
-    </Box>
+      )}
+      {error && <Text>{error}</Text>}
+    </Stack>
   );
 }
 
@@ -52,12 +70,18 @@ const App = () => {
   const [error, setError] = useState(null);
   const [adding, setAdding] = useState(false);
   const [created, setCreated] = useState([]);
+  const [includeBugs, setIncludeBugs] = useState(false);
 
   const load = useCallback(() => {
     setError(null);
-    invoke('check').then(setResult).catch((e) => setError(e.message || String(e)));
-  }, []);
+    invoke('check', { includeBugs }).then(setResult).catch((e) => setError(e.message || String(e)));
+  }, [includeBugs]);
   useEffect(load, [load]);
+  // Re-check by itself when someone edits the work item or comments on it.
+  useEffect(() => {
+    const sub = events.on('JIRA_ISSUE_CHANGED', () => load());
+    return () => { sub.then((s) => s.unsubscribe()); };
+  }, [load]);
 
   const addSubtasks = async () => {
     setAdding(true);
@@ -73,12 +97,13 @@ const App = () => {
     }
   };
 
-  if (error) return <SectionMessage appearance="error" title="Review Ready could not check this item"><Text>{error}</Text></SectionMessage>;
+  if (error) return <SectionMessage appearance="error" title="Umpire could not check this item"><Text>{error}</Text></SectionMessage>;
   if (!result) return <Spinner label="Checking store rules" />;
 
   const status = STATUS[result.status];
   const gaps = result.findings.filter((f) => f.status === 'gap');
   const covered = result.findings.filter((f) => f.status === 'covered');
+  const renderReq = (r) => <Requirement key={r.id} r={r} onChanged={load} />;
 
   return (
     <Stack space="space.150">
@@ -88,6 +113,13 @@ const App = () => {
           <Text>{result.subtasks.length} thing{result.subtasks.length === 1 ? '' : 's'} to plan before submitting</Text>
         )}
       </Inline>
+
+      {result.status === 'bug' && (
+        <Stack space="space.100">
+          <Text>This looks like a bug report, so Umpire doesn't apply store rules to it. It checks new and changed features.</Text>
+          <Inline><Button onClick={() => setIncludeBugs(true)}>Check anyway</Button></Inline>
+        </Stack>
+      )}
 
       {result.capabilities.length > 0 && (
         <Stack space="space.050">
@@ -116,11 +148,13 @@ const App = () => {
       )}
 
       {gaps.length > 0 && <Heading size="small">Gaps</Heading>}
-      {gaps.map((f) => <Finding key={f.ruleId} f={f} />)}
+      {gaps.map((f) => <Finding key={f.ruleId} f={f} renderRequirement={renderReq} />)}
       {covered.length > 0 && <Heading size="small">Already planned</Heading>}
-      {covered.map((f) => <Finding key={f.ruleId} f={f} />)}
+      {covered.map((f) => <Finding key={f.ruleId} f={f} renderRequirement={renderReq} />)}
 
-      <Text>Rules are our own summaries. The store's wording on the linked page is what counts.</Text>
+      <Text>
+        Checking {(result.stores || ['apple', 'google']).map(storeName).join(' and ')}. Rules are our own summaries; the store's wording on the linked page is what counts.
+      </Text>
     </Stack>
   );
 };

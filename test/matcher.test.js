@@ -62,7 +62,7 @@ test('shared deletion sub-task merges Apple and Google references', () => {
 });
 
 test('negations and unrelated items do not trigger', () => {
-  assert.equal(checkItem({ key: 'MOB-6', summary: 'Fix crash on recipe list scroll' }).status, 'no-rules');
+  assert.equal(checkItem({ key: 'MOB-6', summary: 'Improve recipe list scrolling' }).status, 'no-rules');
   assert.equal(detectCapabilities('Offline mode, no login required').length, 0);
 });
 

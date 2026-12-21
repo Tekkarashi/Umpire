@@ -1,6 +1,6 @@
 // Privacy declarations a release may need to update.
 // Apple asks for an App Privacy label, Google Play for a Data safety form. Each feature
-// Review Ready detects usually adds data types to them. Data type names are copied word
+// Umpire detects usually adds data types to them. Data type names are copied word
 // for word from the official pages (checked 2026-12-21); the notes are our own wording.
 
 export const PRIVACY_FORMS = {

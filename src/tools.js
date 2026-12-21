@@ -1,4 +1,4 @@
-// Review Ready tools for AI assistants.
+// Umpire tools for AI assistants.
 // Exposed to Rovo agents and to outside MCP clients (Claude, ChatGPT, Cursor) through
 // the Atlassian MCP server, using the rovo:mcp module. Each handler receives
 // (payload, context): payload holds the action's inputs by name.
@@ -6,12 +6,16 @@
 
 import { checkItem, checkRelease, suggestedSubtasks } from './rules/matcher.js';
 import { RULES, CAPABILITIES } from './rules/rulebook.js';
-import { getIssue, getReleaseIssues, getVersions, toItem } from './jira.js';
+import { getIssue, getReleaseIssues, getVersions, toItem, notApplicableOf, getStores } from './jira.js';
 import { blockingReasons } from './validator.js';
 import { privacyChanges, PRIVACY_FORMS } from './rules/privacy.js';
 
-const NOTE = 'Rule summaries are Review Ready\'s own wording. The store\'s text at each url is what counts. Only use the urls given here.';
+const NOTE = 'Rule summaries are Umpire\'s own wording. The store\'s text at each url is what counts. Only use the urls given here.';
 const storeName = (s) => (s === 'apple' ? 'App Store' : 'Google Play');
+const STATUS_TEXT = {
+  'at-risk': 'Review risk', ready: 'Review ready', 'no-rules': 'No store rules triggered',
+  bug: 'Bug report: Umpire checks new and changed features, so no store rules were applied',
+};
 
 function parseStores(value) {
   const v = String(value || '').toLowerCase();
@@ -28,7 +32,8 @@ function findingView(f) {
     url: f.url,
     summary: f.summary,
     triggeredBy: f.triggeredBy.map((t) => `${t.label} ("${t.evidence}")`),
-    planned: f.requirements.filter((r) => r.covered).map((r) => r.text),
+    planned: f.requirements.filter((r) => r.covered && !r.notApplicable).map((r) => r.text),
+    markedNotApplicable: f.requirements.filter((r) => r.notApplicable).map((r) => `${r.text} (reason: ${r.notApplicable})`),
     missing: f.requirements.filter((r) => !r.covered).map((r) => r.text),
     wordingCheckedOn: f.verified ? (RULES.find((r) => r.id === f.ruleId)?.checked || null) : null,
   };
@@ -38,7 +43,7 @@ function findingView(f) {
 export async function getStoreRequirements(payload) {
   const feature = String(payload?.feature || '').trim();
   if (!feature) return { error: 'Describe the feature, for example "Sign in with Google and an AI chat that sends photos to OpenAI".' };
-  const result = checkItem({ key: 'feature', summary: feature, description: payload?.details || '' }, { stores: parseStores(payload?.stores) });
+  const result = checkItem({ key: 'feature', summary: feature, description: payload?.details || '' }, { stores: parseStores(payload?.stores), includeBugs: true });
   return {
     feature,
     adds: result.capabilities.map((c) => c.label),
@@ -53,12 +58,14 @@ export async function checkWorkItem(payload) {
   const key = String(payload?.issueKey || payload?.context?.jira?.issueKey || '').trim().toUpperCase();
   if (!key) return { error: 'Give a Jira work item key, for example MOBL-58.' };
   const issue = await getIssue(key);
-  const result = checkItem(toItem(issue));
-  const gate = blockingReasons(issue);
+  const stores = await getStores(issue.fields.project?.key);
+  const result = checkItem(toItem(issue), { stores, dismissed: notApplicableOf(issue) });
+  const gate = blockingReasons(issue, stores);
   return {
     workItem: key,
     summary: issue.fields.summary,
-    status: result.status === 'at-risk' ? 'Review risk' : result.status === 'ready' ? 'Review ready' : 'No store rules triggered',
+    status: STATUS_TEXT[result.status],
+    storesChecked: stores.map(storeName),
     readyForStoreGate: gate.gaps.length || gate.open.length ? 'blocked' : 'passes',
     adds: result.capabilities.map((c) => c.label),
     rules: result.findings.map(findingView),
@@ -83,8 +90,9 @@ async function loadRelease(payload) {
   if (!version) {
     return { error: `No release "${releaseName}" in ${projectKey}.`, releases: versions.map((v) => v.name) };
   }
-  const issues = await getReleaseIssues(version.id);
-  return { projectKey, version, issues, report: checkRelease(issues.map(toItem)) };
+  const [issues, stores] = await Promise.all([getReleaseIssues(version.id), getStores(projectKey)]);
+  const dismissedByKey = Object.fromEntries(issues.map((i) => [i.key, notApplicableOf(i)]));
+  return { projectKey, version, issues, stores, report: checkRelease(issues.map(toItem), { stores, dismissedByKey }) };
 }
 
 // 3. Check a whole release.
@@ -96,7 +104,7 @@ export async function checkReleaseTool(payload) {
     project: projectKey,
     release: version.name,
     verdict: report.atRisk ? `Not ready: ${report.atRisk} work item${report.atRisk === 1 ? '' : 's'} with unplanned store review gaps` : 'No unplanned store review gaps',
-    counts: { reviewRisk: report.atRisk, reviewReady: report.ready, noStoreRules: report.untouched, thingsToPlan: report.items.reduce((n, r) => n + suggestedSubtasks(r).length, 0) },
+    counts: { reviewRisk: report.atRisk, reviewReady: report.ready, noStoreRules: report.untouched, bugReportsSkipped: report.bugs, thingsToPlan: report.items.reduce((n, r) => n + suggestedSubtasks(r).length, 0) },
     atRisk: report.items.filter((r) => r.status === 'at-risk').map((r, _i) => ({
       workItem: r.key,
       summary: issues.find((i) => i.key === r.key)?.fields.summary,
@@ -112,9 +120,10 @@ export async function checkReleaseTool(payload) {
 export async function getPrivacyChanges(payload) {
   const loaded = await loadRelease(payload);
   if (loaded.error) return loaded;
-  const { projectKey, version, report } = loaded;
+  const { projectKey, version, report, stores } = loaded;
   const changes = privacyChanges(report);
-  const form = (store) => ({
+  for (const st of ['apple', 'google']) if (!stores.includes(st)) changes[st] = [];
+  const form = (store) => (!stores.includes(store) ? { form: PRIVACY_FORMS[store].title, skipped: 'This project does not ship to this store.' } : {
     form: PRIVACY_FORMS[store].title,
     url: PRIVACY_FORMS[store].url,
     dataTypesToCheck: changes[store],
@@ -128,7 +137,7 @@ export async function getPrivacyChanges(payload) {
       : 'Nothing in this release adds data the privacy label or Data safety form asks about.',
     apple: form('apple'),
     google: form('google'),
-    note: 'Data type names are the stores\' own; the notes are Review Ready\'s wording. Each team must confirm what its app actually collects. Only use the urls given here.',
+    note: 'Data type names are the stores\' own; the notes are Umpire\'s wording. Each team must confirm what its app actually collects. Only use the urls given here.',
   };
 }
 
@@ -156,7 +165,7 @@ export async function explainRejection(payload) {
   });
   if (!matches.length) {
     // Fall back to the features the message talks about.
-    const byFeature = checkItem({ key: 'rejection', summary: text });
+    const byFeature = checkItem({ key: 'rejection', summary: text }, { includeBugs: true });
     if (!byFeature.findings.length) return { rejection: text, matched: [], note: 'No rule in our rule book matches this message. Check the guideline number on the store page.' };
     return { rejection: text, matchedBy: 'features mentioned', rules: byFeature.findings.map(findingView), note: NOTE };
   }
@@ -167,7 +176,7 @@ export async function explainRejection(payload) {
       store: storeName(r.store), rule: r.section, url: r.url, summary: r.summary,
       whatToDo: r.requirements.map((q) => q.text),
     })),
-    preventNextTime: 'Add these as sub-tasks on the Jira work item now. Review Ready will flag the same rule on future work items that add this feature.',
+    preventNextTime: 'Add these as sub-tasks on the Jira work item now. Umpire will flag the same rule on future work items that add this feature.',
     note: NOTE,
   };
 }

@@ -5,34 +5,57 @@ modules:
       resolver:
         function: resolver
       render: native
-      title: Review Ready
+      title: Umpire
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:issueContext:
+    - key: umpire-issue-context
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Store review
+      label: Umpire
+      dynamicProperties:
+        function: context-status
   jira:projectPage:
     - key: review-ready-release-page
       resource: release
       resolver:
         function: resolver
       render: native
-      title: Review Ready
+      title: Umpire
   jira:workflowValidator:
     - key: review-ready-store-gate
-      name: Review Ready store gate
+      name: Umpire store gate
       description: 'Blocks this transition while the work item has App Store or Google Play review gaps, or store sub-tasks that are not done.'
       function: store-gate
   rovo:mcp:
     - key: review-ready-mcp
-      name: Review Ready
+      name: Umpire
       tools:
         - get-store-requirements
         - check-work-item
         - check-release
         - explain-rejection
         - get-privacy-changes
+  rovo:skill:
+    - key: store-review-check
+      source:
+        dir: skills/store-review-check
+      dependencies:
+        tools:
+          - get-store-requirements
+          - check-work-item
+          - check-release
+          - explain-rejection
+          - get-privacy-changes
   rovo:agent:
     - key: review-ready-agent
-      name: Review Ready
+      name: Umpire
       description: 'Checks Jira work and releases against App Store and Google Play review rules before you submit.'
       prompt: resource:agent-prompt;agent.md
+      skills:
+        - store-review-check
       conversationStarters:
         - Is release 3.2 in MOBL ready for the App Store?
         - What store rules does "Sign in with Google" trigger?
@@ -125,6 +148,8 @@ modules:
       handler: index.handler
     - key: store-gate
       handler: validator.validate
+    - key: context-status
+      handler: status.contextStatus
     - key: tool-store-requirements
       handler: tools.getStoreRequirements
     - key: tool-check-work-item
@@ -146,7 +171,15 @@ permissions:
   scopes:
     - read:jira-work
     - write:jira-work
+    - storage:app
 app:
+  rovo:
+    tag: umpire
+    description: Checks Jira work against App Store and Google Play review rules
+    keywords:
+      - app-store
+      - google-play
+      - store-review
   runtime:
     name: nodejs26.x
     memoryMB: 256

@@ -1,0 +1,78 @@
+{
+  "https://github.com/element-hq/element-x-android/issues/8292": {
+    "correct": false,
+    "why": "accessibility fix that mentions a \"Take photo\" button"
+  },
+  "https://github.com/nextcloud/android/issues/18190": {
+    "correct": false,
+    "why": "changes how existing comments show in search; adds no user content"
+  },
+  "https://github.com/organicmaps/organicmaps/issues/14500": {
+    "correct": true,
+    "why": "changes how the app uses GPS location"
+  },
+  "https://github.com/organicmaps/organicmaps/issues/14492": {
+    "correct": true,
+    "why": "switches to the user's current location automatically"
+  },
+  "https://github.com/mastodon/mastodon-ios/issues/1569": {
+    "correct": true,
+    "why": "adds direct-message posting to the share intent"
+  },
+  "https://github.com/mastodon/mastodon-ios/issues/1523": {
+    "correct": true,
+    "why": "adds multiple accounts"
+  },
+  "https://github.com/tuskyapp/Tusky/issues/5023": {
+    "correct": false,
+    "why": "\"new account preference page\" is a settings page, not account creation"
+  },
+  "https://github.com/owncloud/android/issues/5079": {
+    "correct": true,
+    "why": "changes sign-in (Restore Credentials)"
+  },
+  "https://github.com/owncloud/android/issues/5047": {
+    "correct": false,
+    "why": "lists location permission as not used, in a table the negation check doesn't read"
+  },
+  "https://github.com/streetcomplete/StreetComplete/issues/7443": {
+    "correct": false,
+    "why": "mentions direct messages only as a comparison"
+  },
+  "https://github.com/streetcomplete/StreetComplete/issues/7439": {
+    "correct": true,
+    "why": "changes how location is used when creating an item"
+  },
+  "https://github.com/streetcomplete/StreetComplete/issues/7409": {
+    "correct": true,
+    "why": "ranks overlays around the user's current location"
+  },
+  "https://github.com/osmandapp/OsmAnd/issues/27649": {
+    "correct": false,
+    "why": "GPS bug report the bug check missed"
+  },
+  "https://github.com/osmandapp/OsmAnd/issues/27648": {
+    "correct": false,
+    "why": "GPS bug report the bug check missed (duplicate)"
+  },
+  "https://github.com/osmandapp/OsmAnd/issues/27644": {
+    "correct": true,
+    "why": "exposes location-based data to other apps"
+  },
+  "https://github.com/osmandapp/OsmAnd/issues/27642": {
+    "correct": true,
+    "why": "estimates position without GPS"
+  },
+  "https://github.com/osmandapp/OsmAnd/issues/27625": {
+    "correct": true,
+    "why": "reads heart-rate sensor data"
+  },
+  "https://github.com/osmandapp/OsmAnd/issues/27487": {
+    "correct": false,
+    "why": "\"camera\" here means a speed camera"
+  },
+  "https://github.com/organicmaps/organicmaps/issues/14536": {
+    "correct": false,
+    "why": "route preview uses location the app already has; no new location use to declare"
+  }
+}

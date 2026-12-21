@@ -6,13 +6,15 @@
 
 import { checkItem, suggestedSubtasks } from './rules/matcher.js';
 import { RULES } from './rules/rulebook.js';
-import { getIssue, toItem } from './jira.js';
+import { getIssue, toItem, notApplicableOf, getStores } from './jira.js';
 
-// Every requirement text Review Ready can turn into a sub-task.
+// Every requirement text Umpire can turn into a sub-task.
 const REQUIREMENT_TEXTS = new Set(RULES.flatMap((r) => r.requirements.map((q) => q.text.toLowerCase())));
 
-export function blockingReasons(issue) {
-  const gaps = suggestedSubtasks(checkItem(toItem(issue)));
+// stores: which stores the project ships to. Requirements marked "Not applicable"
+// on the work item count as planned.
+export function blockingReasons(issue, stores) {
+  const gaps = suggestedSubtasks(checkItem(toItem(issue), { stores, dismissed: notApplicableOf(issue) }));
   const openSubtasks = (issue.fields.subtasks || []).filter((s) =>
     REQUIREMENT_TEXTS.has(String(s.fields.summary).trim().toLowerCase())
     && s.fields.status?.statusCategory?.key !== 'done');
@@ -31,19 +33,19 @@ export function message(key, { gaps, open }) {
     parts.push(`${plural(gaps.length, 'store review gap')} not planned (first: "${first}")`);
   }
   if (open.length) parts.push(`${plural(open.length, 'store sub-task')} not done (${open.slice(0, 3).map((o) => o.split(' ')[0]).join(', ')}${open.length > 3 ? '…' : ''})`);
-  return `Review Ready: ${key} isn't ready for the store. ${parts.join('; ')}. Open the Review Ready panel on ${key} to see the rules.`;
+  return `Umpire: ${key} isn't ready for the store. ${parts.join('; ')}. Open the Umpire panel on ${key} to see the rules.`;
 }
 
 export async function validate(args) {
   const key = args?.issue?.key;
   try {
     const issue = await getIssue(key, 'app');
-    const reasons = blockingReasons(issue);
+    const reasons = blockingReasons(issue, await getStores(issue.fields.project?.key));
     if (!reasons.gaps.length && !reasons.open.length) return { result: true };
     return { result: false, errorMessage: message(key, reasons) };
   } catch (e) {
     // Never block people's work because the check itself failed.
-    console.error('Review Ready validator could not check', key, e);
+    console.error('Umpire validator could not check', key, e);
     return { result: true };
   }
 }

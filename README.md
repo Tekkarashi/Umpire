@@ -1,23 +1,73 @@
-# Review Ready
+# Umpire
 
-A Forge app for Jira that checks work items against App Store and Google Play review rules while the work is still being planned, not after the build is rejected.
+[![Tests](https://github.com/Tekkarashi/Review-Ready/actions/workflows/test.yml/badge.svg)](https://github.com/Tekkarashi/Review-Ready/actions/workflows/test.yml)
 
-Built for Codegeist 2026.
+**Umpire checks Jira work items against App Store and Google Play review rules while the work is still being planned, so a release isn't rejected after it's built.**
+
+Built for Codegeist 2026 (formerly "Review Ready"). Runs on Atlassian: no outside servers, no paid AI.
+
+## The problem
+
+Mobile teams find out about store rules at the worst moment: after the build is submitted. Add "Sign in with Google" and Apple expects an equivalent private login option (4.8). Add accounts and both stores expect in-app account deletion and a demo login for the reviewer (5.1.1(v), 2.1). Add an AI feature and you need moderation, reporting and consent before sending data to a third party (1.2, 5.1.2(i)). Each rejection costs days of re-review. The rules are public, but nobody re-reads them while writing tickets.
+
+Umpire reads the ticket as it's written, says which rules it triggers and what's still unplanned, and turns each gap into a sub-task.
 
 ## What it does
 
-- **Issue panel.** Spots features that trigger store rules (social login, user accounts, AI, purchases, user content, location, tracking) and shows what the item has not planned for yet, with a link to the official rule.
-- **Add sub-tasks.** One click adds a sub-task for every gap, labelled `review-ready`.
-- **Release page.** A Review Ready tab on the project lists every work item in a release with its store risk. It also lists the App Store privacy label and Google Play Data safety entries the release's features likely add.
-- **Store gate.** A workflow validator blocks "Ready for store" while gaps are unplanned or store sub-tasks are open.
-- **AI tools (MCP) and a Rovo agent.** Five tools: Get store requirements, Check work item, Check release, Explain rejection, Get privacy changes. Rovo uses them in Jira chat; Claude, ChatGPT or Cursor can use them through the Atlassian MCP server at `https://mcp.atlassian.com/forge/f2d2de10-1d03-441f-b5ce-0e4235ccd0dd` once a site admin turns the app's tools on.
+| Where | What you see |
+|---|---|
+| **Every work item, sidebar** | An "Umpire" section with a status: `3 to plan`, `Ready`, `No rules` or `Bug`, without clicking anything. Expand it for the full check. |
+| **Work item panel** | The rules the item triggers, the words that triggered them, what's planned ✅ and what isn't ⬜, and a link to each official rule. **Add sub-tasks** creates one sub-task per gap. **Not applicable** records a reason (on the item and as a comment) when a rule doesn't apply; **Undo** reverses it. It re-checks when the item is edited. |
+| **Project page "Umpire"** | *Release check*: every item in a release with its status, plus the App Store privacy label and Google Play Data safety entries the release likely adds. *This project ships to*: App Store, Google Play or both (project admins). *Try a feature*: type an idea and see its rules before a ticket exists. *Rules we track*: all 21 rules with official links and the date each was re-checked. |
+| **Workflow validator "Umpire store gate"** | Blocks a transition (for example to "Ready for store") while an item has unplanned gaps or open store sub-tasks. |
+| **Rovo agent "Umpire"** | Ask in Rovo chat: "Is release 3.2 in MOBL ready for the App Store?", "Apple rejected us under 5.1.1(v). What do we do?" |
+| **MCP tools + skill** | Five tools (Get store requirements, Check work item, Check release, Explain rejection, Get privacy changes) for Rovo and, through Atlassian's MCP server, for Claude, ChatGPT or Cursor. [`skills/store-review-check/SKILL.md`](skills/store-review-check/SKILL.md) tells any agent which tool to use when. |
+
+Bug reports are skipped, because fixing a bug rarely changes what the store reviews. "Check anyway" runs them.
+
+## Does it work on real tickets?
+
+We measured it on real issues, not demo data: [eval/RESULTS.md](eval/RESULTS.md) lists every result with a verdict. Rerun it with `node eval/run.mjs`.
+
+- **849 recent issues from 22 open-source mobile apps** (Mastodon, Bitwarden, Nextcloud, Thunderbird, OsmAnd, AnkiDroid and others), checked as if they were Jira work items. The first version raised a store rule on **49%** of them, mostly bug reports. Umpire now raises one on **2–3%**. On 10 repositories held out until the patterns were final, **6 of 12** flags were right.
+- **34 real feature tickets** found on GitHub ("Add Google sign-in", "Add login with Facebook", "Add In-App-Purchases" and others): Umpire caught the expected rules on **33 of 34**.
+- Every false alarm we fixed became a regression test in [test/realworld.test.js](test/realworld.test.js). Tests run on every push (badge above).
+
+## Try it (for judges)
+
+1. **Install** with the link on the Devpost page (Jira Cloud). The scopes: read and write Jira work (to read items, and to create sub-tasks or comments only when you click) and app storage (one setting per project).
+2. **Create a work item**, for example a Story titled `Sign in with Google`, and open it.
+   - The details sidebar shows an **Umpire** section with `5 to plan`. Expand it to see the full check.
+   - Or click the **apps** button ("View app actions") under the title and choose **Umpire** to open it as a panel.
+3. Click **Not applicable** next to a requirement, give a reason, then **Save**. It moves to ➖ and a comment records who decided and why. **Undo** puts it back.
+4. Click **Add N sub-tasks**: one sub-task per gap, labelled `umpire`. The status turns `Ready` once every gap is planned.
+5. **Project page**: open the project's **Umpire** tab (in the top tabs, or under **More**). Pick a release, change *This project ships to*, and try the examples in *Try a feature*.
+6. **Store gate** (needs a project admin): open the project's workflow in the workflow editor, select the transition into your "Ready for store" (or any) status, add a validator rule, choose **Umpire store gate** and publish. Moving an item with gaps through that transition is then blocked with a message naming what's missing.
+7. **Rovo** (if Rovo is on for the site): open Rovo chat, pick the **Umpire** agent and try a conversation starter.
+8. **MCP for outside agents**: once a site admin allows the app's tools for Atlassian's MCP server, they're at `https://mcp.atlassian.com/forge/f2d2de10-1d03-441f-b5ce-0e4235ccd0dd`. Give the agent `skills/store-review-check/SKILL.md`.
 
 ## How it works
 
-- `src/rules/rulebook.js`: the rules, written in our own words and linked to the official pages. `verified: true` means the wording and link were checked on the live page on the date in `checked`.
-- `src/rules/matcher.js`: pure functions that read a work item (summary, description, labels, sub-tasks, comments) and return findings. No paid AI calls.
-- `src/resolvers/index.js`: reads the work item and creates sub-tasks, always as the signed-in user.
-- `src/frontend/index.jsx`: the UI Kit panel.
+```
+Jira work item ─► jira.js (reads as the user) ─► matcher.js ─► rulebook.js (21 rules, official links)
+                                                      │
+   sidebar status · panel · project page · store gate · Rovo agent · MCP tools
+```
+
+- [`src/rules/rulebook.js`](src/rules/rulebook.js): the capabilities (social login, accounts, AI, purchases, subscriptions, user content, location, tracking, camera, kids, health and more) with context-aware patterns, and the rules they trigger. Rule summaries are in our own words; `checked` is the date the official page was last re-read.
+- [`src/rules/matcher.js`](src/rules/matcher.js): pure functions. It cleans the text (drops code, links, unticked template boxes, bot footers and AI-disclosure lines), ignores negated mentions ("no chat"), detects bug reports, then compares what the item triggers with what it already plans in sub-tasks, description and comments. The same ticket always gets the same answer, and every finding shows the words it matched.
+- [`src/rules/privacy.js`](src/rules/privacy.js): maps capabilities to App Store privacy label and Data safety data types.
+- [`src/resolvers/index.js`](src/resolvers/index.js), [`src/tools.js`](src/tools.js), [`src/validator.js`](src/validator.js), [`src/status.js`](src/status.js): the Forge entry points.
+- [`src/frontend/`](src/frontend): the UI Kit (`@forge/react`) panel and project page.
+
+Data: reads happen as the signed-in user, writes only when someone clicks, and one non-personal setting per project is kept in Forge storage. See [PRIVACY.md](PRIVACY.md).
+
+## Limitations
+
+- Umpire matches words. It can miss a feature described in unusual terms, and it can raise a rule on text that only mentions a feature: on held-out repos about half the flags were right. "Not applicable" dismisses one in a click and records why. We chose explainable, repeatable matching over an LLM so the same ticket always gets the same answer and no ticket text leaves Atlassian.
+- It covers 21 common rules, not the full guidelines. The rule summaries are ours; the store's own page, linked from every finding, is what counts. It gives guidance, not a promise of approval.
+- It only reads what's written in Jira. If the plan lives somewhere else, Umpire won't see it.
+- Outside agents can use the MCP tools only after a site admin allows them.
 
 ## Develop
 
@@ -26,6 +76,7 @@ npm install
 npm test
 forge deploy -e development
 forge install --site <your-site>.atlassian.net --product jira
+node eval/run.mjs   # the first run needs the GitHub CLI signed in, to download issue text
 ```
 
-Rule summaries are ours. The store's own wording on the linked page is what counts.
+Not affiliated with Apple or Google. See [TERMS.md](TERMS.md).

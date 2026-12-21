@@ -1,4 +1,4 @@
-// Review Ready rule book.
+// Umpire rule book.
 // Each rule is triggered by a capability found in a Jira work item, then lists what the
 // work item must also plan for. Wording is our own paraphrase. Always link to the source.
 // `verified` = wording and link checked against the live official page (date in `checked`).
@@ -7,22 +7,35 @@
 const APPLE = 'https://developer.apple.com/app-store/review/guidelines/';
 
 export const CAPABILITIES = {
+  // Patterns need context, not single words: "subscribe to a podcast" is not a paid
+  // subscription and "health check" is not a medical claim. Tested against real
+  // issues from open-source apps, see eval/.
+  // implies: other capabilities this one always brings (a Google login creates an account).
   thirdPartyLogin: {
     label: 'Third-party or social login',
-    patterns: [/sign[\s-]?in with (google|facebook|twitter|x|linkedin|amazon|wechat|github|microsoft)/i,
-      /\b(google|facebook|social|third[\s-]party|oauth) (login|sign[\s-]?in|auth)/i, /\bsocial login\b/i],
+    implies: ['accounts'],
+    patterns: [/\b(sign|log)[\s-]?(in|on|up) (with|via|using) (google|facebook|twitter|x|linkedin|amazon|wechat|github|microsoft|gmail)\b/i,
+      /\bcontinue with (google|facebook|github|microsoft)\b/i,
+      /\b(google|facebook|gmail|social|third[\s-]party|oauth) (log[\s-]?in|sign[\s-]?(in|on|up)|auth(entication)?)\b/i],
   },
   accounts: {
     label: 'User accounts',
-    patterns: [/\b(sign[\s-]?up|signup|register|registration|create (an )?account|user accounts?|log[\s-]?in|login|sign[\s-]?in)\b/i],
+    patterns: [/\b(sign[\s-]?up|signup|create (an |their |a new )?accounts?|account creation|user (accounts?|registration|profiles?)|(user|account|new user) sign[\s-]?up|register (an |a new )?(account|user)s?|registration (flow|form|screen|page))\b/i,
+      /\b(add|build|implement|introduce|support|new|enable)\b.{0,25}\b(log[\s-]?in|sign[\s-]?in|accounts?)\b/i,
+      /\b(users?|i|they|people) can (sign|log)[\s-]?(in|up)\b/i,
+      /\b((email|password|phone|passwordless|magic[\s-]link) (log[\s-]?in|sign[\s-]?(in|up))|(sign|log)[\s-]?in with (an |their |your )?(email|password|phone))\b/i],
   },
   ugc: {
     label: 'User-generated content',
-    patterns: [/\b(user[\s-]generated|ugc|comments?|reviews? from users|chat|messag(e|ing)|post(s|ing)? (photos|content)|share (recipes|photos|posts)|community|forum|profile photos?)\b/i],
+    patterns: [/\b(user[\s-]generated|ugc|community (feed|posts?|forum)|forum|(direct|private|group|in[\s-]app) (messages?|messaging|chat)|chat (between|with other) users|chat(ting)? between users|comments? (section|on (posts?|stories|recipes|photos))|user (comments?|reviews?|posts?)|reviews? from users|profile photos?|share (their |your )?(recipes|photos|posts|stories)|post (photos|stories)|posting (photos|content))\b/i,
+      /\busers? can (post|comment|chat|message|upload|share)\b/i],
   },
   generativeAi: {
     label: 'AI-generated content',
-    patterns: [/\b(ai|llm|gpt|openai|gemini|claude|chatbot|generative|genai|machine learning model)\b/i],
+    patterns: [/\b(generative ai|gen[\s-]?ai|llm|large language model|chatgpt|gpt-?\d|openai|chatbot|machine learning model)\b/i,
+      /\bai[\s-](generated|assistant|chat|chatbot|feature|model|powered|suggest\w*|summar\w*|recipes?|images?|writing|answers?|replies|coach|companion|tutor)\b/i,
+      /\b(gemini|claude|anthropic|openai|mistral|llama) (api|model|sdk)\b/i,
+      /\b(generate[sd]?|suggest(s|ed)?|write|writes|answer(s|ed)?)\b.{0,40}\b(with|using|by|via) (ai|an llm|a model)\b/i],
   },
   thirdPartyAiData: {
     label: 'Personal data sent to a third-party AI',
@@ -31,15 +44,17 @@ export const CAPABILITIES = {
   },
   digitalPurchase: {
     label: 'Selling digital goods or subscriptions',
-    patterns: [/\b(premium|subscription|subscribe|in[\s-]app purchase|iap|unlock|paywall|pro plan|paid (packs?|content|features?)|buy (packs?|coins|credits|gems))\b/i],
+    patterns: [/\b(in[\s-]app[\s-]purchases?|iap|paywall|pro plan|one[\s-]time purchase|consumables?|paid (packs?|content|features?|tier|plan|version)|buy (packs?|coins|credits|gems|tokens)|purchase (packs?|coins|credits|premium)|unlock (premium|pro|all|full|paid|extra)\b|storekit|play billing|revenuecat)\b/i,
+      /\bpremium\b(\s+\w+){0,2}\s+(packs?|content|features?|tier|plan|version|subscriptions?|membership|recipes?|upgrade)\b/i],
   },
   subscription: {
     label: 'Auto-renewing subscription',
-    patterns: [/\b(subscription|subscribe|monthly plan|annual plan|auto[\s-]?renew)/i],
+    implies: ['digitalPurchase'],
+    patterns: [/\b(auto[\s-]?renew\w*|(monthly|annual|yearly|weekly) (plan|subscription|billing)|(premium|paid|pro|plus) (subscriptions?|membership)|subscription (plans?|tiers?|price|pricing|paywall|purchase|billing)|subscribe to (premium|pro|plus|a plan))\b/i],
   },
   location: {
     label: 'Location access',
-    patterns: [/\b(location|gps|geolocation|nearby|maps? of (the )?user)\b/i],
+    patterns: [/\b((user'?s?|current|device|precise|approximate|real[\s-]time|live|gps) location|location (permission|access|services|tracking|sharing|data|updates)|(share|sharing|track|tracks|tracking) (my |their |your |the user'?s )?(live )?location|gps|geolocation|near me|nearby (users|people|stores|restaurants|places|shops|drivers))\b/i],
   },
   backgroundLocation: {
     label: 'Background location',
@@ -47,7 +62,7 @@ export const CAPABILITIES = {
   },
   camera: {
     label: 'Camera or photo library',
-    patterns: [/\b(camera|photo library|photos? (picker|upload)|take a (photo|picture)|scan|pantry photos?|gallery)\b/i],
+    patterns: [/\b(camera|photo library|photo picker|take (a )?(photo|picture)s?|scan(ning)? (a |the )?(qr|barcode|document|receipt|card|face|photo)|(upload|attach|pick|choose) (a |their |your )?(photo|picture|image)s?|photo upload|pantry photos?|(photo|image) gallery)\b/i],
   },
   tracking: {
     label: 'Cross-app tracking or ad attribution',
@@ -63,11 +78,11 @@ export const CAPABILITIES = {
   },
   kids: {
     label: 'Aimed at children',
-    patterns: [/\b(kids?|children|child|under 13|preschool|family friendly)\b/i],
+    patterns: [/\b((for|aimed at|designed for|targeting|targeted at) (kids|children|toddlers)|kids?'? (mode|category|section|profiles?|app|version)|children'?s (app|mode|content|section)|under 13|coppa|preschool(ers)?|family friendly)\b/i],
   },
   health: {
     label: 'Health or medical claims',
-    patterns: [/\b(health|medical|diagnos|symptom|blood (pressure|sugar|glucose)|heart rate|calorie|dosage|medication)\b/i],
+    patterns: [/\b(health (data|records?|conditions?|advice|claims?|metrics|app)|healthkit|health connect|medical|diagnos(e|is|es|tic)|symptom (checker|tracker|tracking)|blood (pressure|sugar|glucose)|heart rate|calories?|calorie (count|tracking)|dosage|medications?)\b/i],
   },
 };
 
