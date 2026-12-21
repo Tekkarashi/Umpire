@@ -29,4 +29,4 @@ If a check fails, the work item key and the error may appear in the app's Forge 
 
 ## Contact
 
-Please open an issue at https://github.com/Tekkarashi/Review-Ready/issues.
+Please open an issue at https://github.com/Tekkarashi/Umpire/issues.

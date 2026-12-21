@@ -1,6 +1,6 @@
 # Umpire
 
-[![Tests](https://github.com/Tekkarashi/Review-Ready/actions/workflows/test.yml/badge.svg)](https://github.com/Tekkarashi/Review-Ready/actions/workflows/test.yml)
+[![Tests](https://github.com/Tekkarashi/Umpire/actions/workflows/test.yml/badge.svg)](https://github.com/Tekkarashi/Umpire/actions/workflows/test.yml)
 
 **Umpire checks Jira work items against App Store and Google Play review rules while the work is still being planned, so a release isn't rejected after it's built.**
 

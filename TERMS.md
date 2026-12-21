@@ -8,4 +8,4 @@ Last updated: 21 December 2026
 4. You remain responsible for your Jira data and for what you submit to the stores. See [PRIVACY.md](PRIVACY.md) for how the app handles data.
 5. We may change or stop the app at any time. If these terms change, the date above changes too.
 
-Contact: https://github.com/Tekkarashi/Review-Ready/issues
+Contact: https://github.com/Tekkarashi/Umpire/issues
