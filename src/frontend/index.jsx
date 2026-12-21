@@ -11,6 +11,7 @@ import { Finding, storeName } from './shared.jsx';
 
 const STATUS = {
   'at-risk': { appearance: 'moved', label: 'Review risk' },
+  planned: { appearance: 'inprogress', label: 'Planned' },
   ready: { appearance: 'success', label: 'Review ready' },
   'no-rules': { appearance: 'default', label: 'No store rules triggered' },
   bug: { appearance: 'default', label: 'Bug report' },
@@ -111,6 +112,9 @@ const App = () => {
         <Lozenge appearance={status.appearance} isBold>{status.label}</Lozenge>
         {result.subtasks.length > 0 && (
           <Text>{result.subtasks.length} thing{result.subtasks.length === 1 ? '' : 's'} to plan before submitting</Text>
+        )}
+        {result.status === 'planned' && (
+          <Text>Finish {result.openSubtasks.map((o) => o.split(' ')[0]).join(', ')} and the store gate lets this through.</Text>
         )}
       </Inline>
 

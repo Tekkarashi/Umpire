@@ -9,6 +9,7 @@ import { RULES, CAPABILITIES } from '../rules/rulebook.js';
 import {
   getIssue, getReleaseIssues, getVersions, toItem, notApplicableOf, getStores, setStores, saveNotApplicable,
 } from '../jira.js';
+import { blockingReasons, verdict } from '../validator.js';
 
 const resolver = new Resolver();
 
@@ -22,8 +23,9 @@ async function checkIssue(issueKey, includeBugs = false) {
 }
 
 resolver.define('check', async ({ context, payload }) => {
-  const { stores, result } = await checkIssue(context.extension.issue.key, Boolean(payload?.includeBugs));
-  return { ...result, stores, subtasks: suggestedSubtasks(result) };
+  const { issue, stores, result } = await checkIssue(context.extension.issue.key, Boolean(payload?.includeBugs));
+  const { open } = blockingReasons(issue, stores);
+  return { ...result, status: verdict(result, open), openSubtasks: open, stores, subtasks: suggestedSubtasks(result) };
 });
 
 // Mark one requirement "Not applicable" (with a reason), or undo that.

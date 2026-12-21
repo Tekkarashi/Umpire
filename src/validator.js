@@ -24,6 +24,12 @@ export function blockingReasons(issue, stores) {
   };
 }
 
+// One verdict for the sidebar, the panel and Rovo, so they never disagree with the gate.
+// "planned": every gap is planned, but Umpire's sub-tasks are not done yet, so the gate still blocks.
+export function verdict(result, open) {
+  return result.status === 'ready' && open.length ? 'planned' : result.status;
+}
+
 // Jira shows this as one paragraph, so keep it short: counts, the first item, a next step.
 export function message(key, { gaps, open }) {
   const parts = [];

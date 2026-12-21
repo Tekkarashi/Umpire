@@ -7,13 +7,13 @@
 import { checkItem, checkRelease, suggestedSubtasks } from './rules/matcher.js';
 import { RULES, CAPABILITIES } from './rules/rulebook.js';
 import { getIssue, getReleaseIssues, getVersions, toItem, notApplicableOf, getStores } from './jira.js';
-import { blockingReasons } from './validator.js';
+import { blockingReasons, verdict } from './validator.js';
 import { privacyChanges, PRIVACY_FORMS } from './rules/privacy.js';
 
 const NOTE = 'Rule summaries are Umpire\'s own wording. The store\'s text at each url is what counts. Only use the urls given here.';
 const storeName = (s) => (s === 'apple' ? 'App Store' : 'Google Play');
 const STATUS_TEXT = {
-  'at-risk': 'Review risk', ready: 'Review ready', 'no-rules': 'No store rules triggered',
+  'at-risk': 'Review risk', planned: 'Planned, store sub-tasks not done yet', ready: 'Review ready', 'no-rules': 'No store rules triggered',
   bug: 'Bug report: Umpire checks new and changed features, so no store rules were applied',
 };
 
@@ -64,7 +64,7 @@ export async function checkWorkItem(payload) {
   return {
     workItem: key,
     summary: issue.fields.summary,
-    status: STATUS_TEXT[result.status],
+    status: STATUS_TEXT[verdict(result, gate.open)],
     storesChecked: stores.map(storeName),
     readyForStoreGate: gate.gaps.length || gate.open.length ? 'blocked' : 'passes',
     adds: result.capabilities.map((c) => c.label),

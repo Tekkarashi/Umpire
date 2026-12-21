@@ -16,7 +16,7 @@ Umpire reads the ticket as it's written, says which rules it triggers and what's
 
 | Where | What you see |
 |---|---|
-| **Every work item, sidebar** | An "Umpire" section with a status: `3 to plan`, `Ready`, `No rules` or `Bug`, without clicking anything. Expand it for the full check. |
+| **Every work item, sidebar** | An "Umpire" section with a status: `3 to plan`, `2 to finish`, `Ready`, `No rules` or `Bug`, without clicking anything. Expand it for the full check. |
 | **Work item panel** | The rules the item triggers, the words that triggered them, what's planned ✅ and what isn't ⬜, and a link to each official rule. **Add sub-tasks** creates one sub-task per gap. **Not applicable** records a reason (on the item and as a comment) when a rule doesn't apply; **Undo** reverses it. It re-checks when the item is edited. |
 | **Project page "Umpire"** | *Release check*: every item in a release with its status, plus the App Store privacy label and Google Play Data safety entries the release likely adds. *This project ships to*: App Store, Google Play or both (project admins). *Try a feature*: type an idea and see its rules before a ticket exists. *Rules we track*: all 21 rules with official links and the date each was re-checked. |
 | **Workflow validator "Umpire store gate"** | Blocks a transition (for example to "Ready for store") while an item has unplanned gaps or open store sub-tasks. |
@@ -40,7 +40,7 @@ We measured it on real issues, not demo data: [eval/RESULTS.md](eval/RESULTS.md)
    - The details sidebar shows an **Umpire** section with `5 to plan`. Expand it to see the full check.
    - Or click the **apps** button ("View app actions") under the title and choose **Umpire** to open it as a panel.
 3. Click **Not applicable** next to a requirement, give a reason, then **Save**. It moves to ➖ and a comment records who decided and why. **Undo** puts it back.
-4. Click **Add N sub-tasks**: one sub-task per gap, labelled `umpire`. The status turns `Ready` once every gap is planned.
+4. Click **Add N sub-tasks**: one sub-task per gap, labelled `umpire`. The status turns `4 to finish` (planned, sub-tasks still open) and `Ready` once those sub-tasks are done, the same moment the store gate lets the item through.
 5. **Project page**: open the project's **Umpire** tab (in the top tabs, or under **More**). Pick a release, change *This project ships to*, and try the examples in *Try a feature*.
 6. **Store gate** (needs a project admin): open the project's workflow in the workflow editor, select the transition into your "Ready for store" (or any) status, add a validator rule, choose **Umpire store gate** and publish. Moving an item with gaps through that transition is then blocked with a message naming what's missing.
 7. **Rovo** (if Rovo is on for the site): open Rovo chat, pick the **Umpire** agent and try a conversation starter.

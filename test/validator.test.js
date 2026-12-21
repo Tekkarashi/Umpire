@@ -33,3 +33,11 @@ test('passes when everything is planned and done, or nothing applies', () => {
   assert.deepEqual(done, { gaps: [], open: [] });
   assert.deepEqual(blockingReasons(issue('Fix typo on Contact Us page')), { gaps: [], open: [] });
 });
+
+test('verdict: planned until Umpire sub-tasks are done, then ready', async () => {
+  const { verdict } = await import('../src/validator.js');
+  assert.equal(verdict({ status: 'ready' }, ['MOBL-60 Add a restore purchases option']), 'planned');
+  assert.equal(verdict({ status: 'ready' }, []), 'ready');
+  assert.equal(verdict({ status: 'at-risk' }, ['MOBL-60 x']), 'at-risk');
+  assert.equal(verdict({ status: 'bug' }, []), 'bug');
+});
