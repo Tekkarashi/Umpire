@@ -68,7 +68,7 @@ function PrivacySection({ privacy }) {
   return (
     <Stack space="space.150">
       <Heading size="medium">Privacy declarations to update</Heading>
-      <Text>Features in this release that collect or share data the stores ask you to declare. Update these before you submit.</Text>
+      <Text>Features in this release that likely collect or share data the stores ask you to declare. Check these entries against what the app really collects before you submit.</Text>
       <Inline space="space.200" shouldWrap>
         {PRIVACY_FORMS.map((f) => (
           <PrivacyForm key={f.key} title={f.title} url={f.url} entries={privacy[f.key] || []} />

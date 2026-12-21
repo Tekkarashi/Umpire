@@ -8,6 +8,7 @@ import { checkItem, checkRelease, suggestedSubtasks } from './rules/matcher.js';
 import { RULES, CAPABILITIES } from './rules/rulebook.js';
 import { getIssue, getReleaseIssues, getVersions, toItem } from './jira.js';
 import { blockingReasons } from './validator.js';
+import { privacyChanges, PRIVACY_FORMS } from './rules/privacy.js';
 
 const NOTE = 'Rule summaries are Review Ready\'s own wording. The store\'s text at each url is what counts. Only use the urls given here.';
 const storeName = (s) => (s === 'apple' ? 'App Store' : 'Google Play');
@@ -67,8 +68,9 @@ export async function checkWorkItem(payload) {
   };
 }
 
-// 3. Check a whole release.
-export async function checkReleaseTool(payload) {
+// Find a release by name (or the latest unreleased one) and check it.
+// Returns { error } or { projectKey, version, issues, report }.
+async function loadRelease(payload) {
   const projectKey = String(payload?.projectKey || payload?.context?.jira?.projectKey || '').trim().toUpperCase();
   const releaseName = String(payload?.release || '').trim();
   if (!projectKey) return { error: 'Give the Jira project key, for example MOBL.' };
@@ -82,7 +84,14 @@ export async function checkReleaseTool(payload) {
     return { error: `No release "${releaseName}" in ${projectKey}.`, releases: versions.map((v) => v.name) };
   }
   const issues = await getReleaseIssues(version.id);
-  const report = checkRelease(issues.map(toItem));
+  return { projectKey, version, issues, report: checkRelease(issues.map(toItem)) };
+}
+
+// 3. Check a whole release.
+export async function checkReleaseTool(payload) {
+  const loaded = await loadRelease(payload);
+  if (loaded.error) return loaded;
+  const { projectKey, version, issues, report } = loaded;
   return {
     project: projectKey,
     release: version.name,
@@ -96,6 +105,30 @@ export async function checkReleaseTool(payload) {
     })),
     ready: report.items.filter((r) => r.status === 'ready').map((r) => r.key),
     note: NOTE,
+  };
+}
+
+// 5. Privacy declarations a release may need to update.
+export async function getPrivacyChanges(payload) {
+  const loaded = await loadRelease(payload);
+  if (loaded.error) return loaded;
+  const { projectKey, version, report } = loaded;
+  const changes = privacyChanges(report);
+  const form = (store) => ({
+    form: PRIVACY_FORMS[store].title,
+    url: PRIVACY_FORMS[store].url,
+    dataTypesToCheck: changes[store],
+  });
+  const total = changes.apple.length + changes.google.length;
+  return {
+    project: projectKey,
+    release: version.name,
+    verdict: total
+      ? 'This release adds features that collect or share data. Check these entries on both forms before submitting.'
+      : 'Nothing in this release adds data the privacy label or Data safety form asks about.',
+    apple: form('apple'),
+    google: form('google'),
+    note: 'Data type names are the stores\' own; the notes are Review Ready\'s wording. Each team must confirm what its app actually collects. Only use the urls given here.',
   };
 }
 

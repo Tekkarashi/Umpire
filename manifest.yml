@@ -27,6 +27,7 @@ modules:
         - check-work-item
         - check-release
         - explain-rejection
+        - get-privacy-changes
   rovo:agent:
     - key: review-ready-agent
       name: Review Ready
@@ -42,6 +43,7 @@ modules:
         - check-work-item
         - check-release
         - explain-rejection
+        - get-privacy-changes
   action:
     - key: get-store-requirements
       name: Get store requirements
@@ -102,6 +104,22 @@ modules:
           type: string
           required: true
           description: 'The rejection text from App Store Connect or Play Console, or just the guideline number.'
+    - key: get-privacy-changes
+      name: Get privacy changes
+      function: tool-privacy-changes
+      actionVerb: GET
+      description: 'For a Jira release, lists the App Store privacy label and Google Play Data safety data types its features likely add, which work items add them, and links to the official guidance.'
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: 'The Jira project key, for example MOBL.'
+        release:
+          title: Release
+          type: string
+          required: false
+          description: 'The release (fix version) name, for example 3.2. Defaults to the latest unreleased version.'
   function:
     - key: resolver
       handler: index.handler
@@ -115,6 +133,8 @@ modules:
       handler: tools.checkReleaseTool
     - key: tool-explain-rejection
       handler: tools.explainRejection
+    - key: tool-privacy-changes
+      handler: tools.getPrivacyChanges
 resources:
   - key: main
     path: src/frontend/index.jsx

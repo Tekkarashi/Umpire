@@ -4,6 +4,7 @@
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
 import { checkItem, checkRelease, suggestedSubtasks } from '../rules/matcher.js';
+import { privacyChanges } from '../rules/privacy.js';
 import { getIssue, getReleaseIssues, getVersions, toItem } from '../jira.js';
 
 const resolver = new Resolver();
@@ -72,6 +73,7 @@ resolver.define('releases', async ({ context }) => {
 resolver.define('checkRelease', async ({ payload }) => {
   const issues = await getReleaseIssues(payload.versionId);
   const report = checkRelease(issues.map(toItem));
+  report.privacy = privacyChanges(report);
   // Add what the table needs and keep the payload small.
   report.items = report.items.map((r, i) => ({
     key: r.key,
