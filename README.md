@@ -6,6 +6,12 @@
 
 Built for Codegeist 2026 (formerly "Review Ready"). Runs on Atlassian: no outside servers, no paid AI.
 
+## Install
+
+### [➜ Install Umpire in Jira](https://developer.atlassian.com/console/install/f2d2de10-1d03-441f-b5ce-0e4235ccd0dd?signature=AYABeCcBxUelL%2FCU2jZEOBGiYGYAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBGJlRJ3W0cuCGKEQ0f3%2FouwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDDyZrh7SNrKrrQ9rygIBEIA7MxIy2SmtTQ94QTULI3Fjke9ISW8s0sfPs5R8WH5ukEJMUMoapdtWLvT%2F7GcXCVQXYUNDQTYipY76guEAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFd3eKkr8%2FujOgIsX41A9cSAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMwhGdElWPcx916L4zAgEQgDuPHfY6ypIBZDWou6Jf8jhJ7bjeyFFDPB0ENXWbbhdLiyPUBAMaYV7e1J9AENsTIDUm%2BTcL3MkzPYK%2BDAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAQZQX0SRixhmuuXv5zGSD40AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAx0BK8YBVTwGvdtiTsCARCAO2VV6NLz7%2BSRb329sJgOFoOU1U2Q7zyZgRer01ctggWVsrQFxEyBLvCWuMeXhMUnaV0MJJFXKkThWGUlAgAAAAAMAAAQAAAAAAAAAAAAAAAAAORKl2HhYVMYpsB8bNiC9oT%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIfGhO8AaODAEBmd7Qa4nVUqfJIhSSplh0M8AWj%2FGFSao5C1JmHqQn56aaa7JzWZQaqG%2F6LrotifY0jmt3RDT%2BRbUE%3D&product=jira)
+
+Works on any Jira Cloud site where you can install apps. Atlassian asks you to log in first, then choose **Get app** and pick your site. Next: [try it in about five minutes](#try-it-for-judges).
+
 ## The problem
 
 Mobile teams find out about store rules at the worst moment: after the build is submitted. Add "Sign in with Google" and Apple expects an equivalent private login option (4.8). Add accounts and both stores expect in-app account deletion and a demo login for the reviewer (5.1.1(v), 2.1). Add an AI feature and you need moderation, reporting and consent before sending data to a third party (1.2, 5.1.2(i)). Each rejection costs days of re-review. The rules are public, but nobody re-reads them while writing tickets.
@@ -37,7 +43,7 @@ We measured it on real issues, not demo data: [eval/RESULTS.md](eval/RESULTS.md)
 
 About five minutes on any Jira Cloud site. Nothing to configure except the optional store gate (step 6).
 
-1. **Install** with the link on the Devpost page. Scopes: read and write Jira work (to read items, and to create sub-tasks, comments or sample stories only when you click) and app storage (one setting per project). The first time you open Umpire, Jira may show **Allow access**: that's Forge's one-time consent for Umpire to read Jira as you.
+1. **Install** with the link in [Install](#install). Scopes: read and write Jira work (to read items, and to create sub-tasks, comments or sample stories only when you click) and app storage (one setting per project). The first time you open Umpire, Jira may show **Allow access**: that's Forge's one-time consent for Umpire to read Jira as you.
 2. **Add sample stories.** Open any project, then its **Umpire** tab (in the top tabs, or under **More**). On a project without releases, click **Add sample stories**. That creates five stories labelled `umpire-sample` (Google login, an AI assistant, in-app purchases, a community feed, and dark mode, which triggers nothing). The Release check lists them as **Sample stories**, riskiest first, with the privacy label and Data safety entries they add. You can also write your own: any work item titled like `Sign in with Google` works.
 3. **Open a story**, for example "Sign in with Google".
    - The details sidebar shows a **Store review** section with a status such as `5 to plan`. Expand it for the full check.
